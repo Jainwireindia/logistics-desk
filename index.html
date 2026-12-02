@@ -685,6 +685,17 @@ b.st-cancelled{color:var(--alert)} b.st-delivered{color:var(--ok)}
 .orbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px}
 .orbtn{display:inline-flex;align-items:center;gap:6px;background:#1f5fa8;color:#fff!important;text-decoration:none!important;font-weight:800;border-radius:8px;padding:8px 14px;white-space:nowrap}
 .orbtn:hover{filter:brightness(1.1)}
+/* v4.5 Order Reader window */
+.orwin{position:fixed;inset:0;z-index:300;background:var(--bg);display:none;flex-direction:column}
+.orwin.on{display:flex}
+body.orlock{overflow:hidden}
+.orbar2{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--green-dk);color:#fff;flex:0 0 auto;flex-wrap:wrap}
+.orback{background:#fff;color:var(--green-dk);border:0;font-weight:800;border-radius:8px;padding:7px 12px}
+.orco{background:#ffe9a8;color:#5a4300;border-radius:4px;padding:1px 8px;font-size:12px;font-weight:800}
+.orchrome{margin-left:auto;display:inline-flex;align-items:center;gap:6px;background:#fff!important;color:#222!important;border:0!important}
+#orFrame{flex:1 1 auto;border:0;width:100%;background:#fff}
+.uptabrow td{background:var(--panel2);font-size:12px;letter-spacing:.04em}
+.otsauto{border-left:4px solid #1f5fa8}
 /* v4.1 theme picker */
 .themebtn{display:inline-flex;align-items:center;gap:8px;font-weight:700}
 .themelist{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
@@ -810,6 +821,10 @@ html[data-theme="night"] .stag.st-dispatched,html[data-theme="night"] b.st-dispa
 html[data-theme="night"] .stag.st-dispatched{background:#291d34}
 html[data-theme="night"] .stag.st-delayed,html[data-theme="night"] b.st-delayed{color:#f7d597}
 html[data-theme="night"] .stag.st-delayed{background:#3d3214;border-color:#735e30}
+html[data-theme="night"] .orback{background:var(--panel);color:var(--head-ink)}
+html[data-theme="night"] .orco{background:#3d3314;color:#f7de97}
+html[data-theme="night"] .orchrome{background:var(--panel);color:#c7c7c7}
+html[data-theme="night"] #orFrame{background:var(--panel)}
 }
 /* end night (generated) */
 /* v4.1 night theme: parts drawn in fixed light colours */
@@ -833,7 +848,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 }
 @media (max-width:640px){ .misstab{display:block;overflow-x:auto;white-space:nowrap} .outform{padding:8px} }
 @media (max-width:640px){ .userbtn{padding:4px 7px;gap:4px} .userbtn .uname{max-width:60px;overflow:hidden;text-overflow:ellipsis} .userbtn .uw{display:none} #userMenu{top:46px;right:6px} }
-@media (max-width:520px){ .userbtn .uname,.userbtn .ar{display:none} .userbtn{padding:4px 6px} }
+@media (max-width:520px){ .userbtn .uname,.userbtn .ar{display:none} .userbtn{padding:4px 6px} .orlong{display:none} .orbar2{flex-wrap:nowrap} .orchrome{white-space:nowrap;padding:6px 9px} }
 /* v4.2.1 phone: the Orders batch buttons wrap onto lines instead of running off the card */
 @media (max-width:640px){ .oact{flex:1 1 100%;flex-wrap:wrap;row-gap:6px} .oact input[data-due]{width:118px!important} .ohead .osum{flex:1 1 auto}
   .oitems{grid-template-columns:minmax(0,1fr) minmax(34px,auto) minmax(34px,auto) minmax(44px,auto) minmax(20px,auto)} .oitems>div{padding:4px 6px} }
@@ -926,8 +941,9 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 <section class="view" id="v-orders">
   <div class="card orbar">
     <a class="orbtn" id="orderReaderBtn" href="https://jainwireindia.github.io/whatsapp-order-reader/" target="jw-order-reader" rel="opener">📥 Order Reader</a>
-    <span class="hint" style="margin:0">Read WhatsApp orders, then <b>Send to Logistics Desk</b> there — they appear here under "From Order to Sheet". Opens in its own tab; pressing it again goes back to that tab.</span>
+    <span class="hint" style="margin:0">Read WhatsApp orders in a window here; <b>Send to Logistics Desk</b> closes it and adds them at once (only duplicates, repeats and parties already under another tab are asked).</span>
   </div>
+  <div class="card otsauto" id="otsAuto" hidden><div style="display:flex;gap:8px;align-items:flex-start"><div class="otsautomsg" style="flex:1"></div><button class="tiny ghost" id="otsAutoClose">Close</button></div><div class="otsautoout hint"></div></div>
   <div class="card traycard" id="trayCard" hidden>
     <h2>From Order to Sheet <span id="trayCount" class="mono"></span></h2>
     <div id="trayBody"></div>
@@ -1660,7 +1676,7 @@ const store={
 };
 
 /* ---------- constants ---------- */
-const APP_VERSION='4.4.1', APP_BUILD='28-11-2026';
+const APP_VERSION='4.5', APP_BUILD='02-12-2026';
 /* Nothing is built in: routes, sheet tabs and vehicle types are all entered in Master Data.
    The lists below are used ONLY to carry over data saved by the old Loading Plan Builder, which
    had these built in - a restored old backup keeps working exactly as before. */
@@ -5637,7 +5653,8 @@ function normUploads(backfill){
     }));
   }
 }
-function upLine(o){ return {id:o.id,party:o.party,item:o.item,qty:o.qty,unit:o.unit,weight:o.weight,date:o.date}; }
+function upLine(o){ return {id:o.id,party:o.party,item:o.item,qty:o.qty,unit:o.unit,weight:o.weight,date:o.date,...(o.tab?{tab:o.tab}:{})}; }
+const upTabsOf=u=>Array.isArray(u.tabs)&&u.tabs.length?u.tabs:[u.tab||''];
 /* v3.1: lines deleted in the tool (a mistake, typed twice…) are noted by ID with the day, so
    "Find missing orders" doesn't list them. Synced in _DATA as delNote {id: 'dd-mm-yyyy'};
    only the newest DEL_NOTE_CAP are kept (older ones are past any search period anyway). */
@@ -5657,7 +5674,7 @@ function recordUpload(tab,pasted,added,skipped,src,extra){
   S.uploads.push({id:uid('u'), no:++S.upSeq, day:today10(), by:curUser||'',
     time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),
     tab, pasted, lines:added.map(upLine),
-    skipped:skipped.map(r=>({party:r.party,item:r.item,qty:r.qty,date:r.date,why:r.why||''})),...(src?{src}:{}),...(extra||{})});
+    skipped:skipped.map(r=>({party:r.party,item:r.item,qty:r.qty,date:r.date,why:r.why||'',...(r.tab?{tab:r.tab}:{})})),...(src?{src}:{}),...(extra||{})});
   let total=S.uploads.reduce((a,u)=>a+u.lines.length+u.skipped.length,0);
   while(total>UPLOAD_LINE_CAP && S.uploads.length>1){ const u=S.uploads.shift(); total-=u.lines.length+u.skipped.length; }
 }
@@ -5691,13 +5708,13 @@ function paintUploads(){
   const fill=(sel,vals,label)=>{ const cur=sel.value;
     sel.innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option value="${esc(v)}">${esc(v||'(no tab)')}</option>`).join('');
     sel.value=vals.includes(cur)?cur:''; };
-  fill($('#upTab'),[...new Set(all.map(u=>u.tab||''))].sort(),'All tabs');
+  fill($('#upTab'),[...new Set(all.flatMap(upTabsOf))].sort(),'All tabs');
   const days=[...new Set(all.map(u=>u.day))].sort((a,b)=>dmyKey(b)-dmyKey(a));
   fill($('#upDate'),days,'Any day');
   const qn=nameSearch($('#upSearch').value), qi=itemSearch($('#upSearch').value), ft=$('#upTab').value, fd=$('#upDate').value;
   const hit=l=>!qn||qn(l.party)||qi(l.item);
   const where=upWhere();
-  const list=[...all].reverse().filter(u=>(!ft||(u.tab||'')===ft)&&(!fd||u.day===fd)&&(!qn||u.lines.some(hit)||u.skipped.some(hit)));
+  const list=[...all].reverse().filter(u=>(!ft||upTabsOf(u).includes(ft))&&(!fd||u.day===fd)&&(!qn||u.lines.some(hit)||u.skipped.some(hit)));
   if(!all.length){ $('#upBody').innerHTML='<div class="card"><p class="hint" style="margin:0">Nothing uploaded yet. Each paste you add in Orders will be listed here.</p></div>'; return; }
   if(!list.length){ $('#upBody').innerHTML='<div class="card"><p class="hint" style="margin:0">No upload matches.</p></div>'; return; }
   $('#upBody').innerHTML=list.map(u=>{
@@ -5705,15 +5722,17 @@ function paintUploads(){
     const wt=u.lines.reduce((a,l)=>a+(wtNum(l.weight)||0),0);
     const stillHere=u.lines.filter(l=>S.orders.some(o=>o.id===l.id));
     const open=upOpen.has(u.id)||!!qn;
-    const lines=qn?u.lines.filter(hit):u.lines;
-    const byP=new Map(); lines.forEach(l=>{ if(!byP.has(l.party)) byP.set(l.party,[]); byP.get(l.party).push(l); });
+    let lines=qn?u.lines.filter(hit):u.lines;
+    if(ft&&upTabsOf(u).length>1) lines=lines.filter(l=>(l.tab||'')===ft);
+    const multi=upTabsOf(u).length>1;
+    const byP=new Map(); lines.forEach(l=>{ const k=(multi?(l.tab||'')+'\u0001':'')+l.party; if(!byP.has(k)) byP.set(k,[]); byP.get(k).push(l); });
     const skipped=qn?u.skipped.filter(hit):u.skipped;
     return `<div class="upent ${open?'open':''}">
       <div class="uphead" data-uptog="${u.id}">
         <span class="caret">▸</span>
         <span class="upno">#${u.no}</span>
         <span class="upwhen">${esc(u.day||'—')}${u.time?' '+esc(u.time):''}</span>
-        <span class="uptab">${esc(u.tab||'no tab')}</span>${u.src==='sheet'?'<span class="uptab" style="background:#0d6e6e" title="Typed straight into the Google Sheet">from sheet</span>':u.src==='file'?'<span class="uptab" style="background:#6b4fa0" title="Imported from the old sheet file">old sheet</span>':u.src==='typed'?'<span class="uptab" style="background:#8a5a00" title="Typed in the Type an order form">typed</span>':u.src==='ots'?'<span class="uptab" style="background:#1f5fa8" title="Taken in from Order to Sheet on this computer">Order to Sheet</span>':''}
+        ${upTabsOf(u).map(t=>`<span class="uptab">${esc(t||'no tab')}</span>`).join('')}${u.src==='sheet'?'<span class="uptab" style="background:#0d6e6e" title="Typed straight into the Google Sheet">from sheet</span>':u.src==='file'?'<span class="uptab" style="background:#6b4fa0" title="Imported from the old sheet file">old sheet</span>':u.src==='typed'?'<span class="uptab" style="background:#8a5a00" title="Typed in the Type an order form">typed</span>':u.src==='ots'?'<span class="uptab" style="background:#1f5fa8" title="Taken in from Order to Sheet on this computer">Order to Sheet</span>':''}
         <span class="upsum"><b>${parties.length}</b> part${parties.length===1?'y':'ies'} · <b>${u.lines.length}</b> line${u.lines.length===1?'':'s'} · <b>${num(Math.round(wt))}</b> kg
           · ${stillHere.length} still in Orders${u.skipped.length?` · <span style="color:var(--alert)">${u.skipped.length} skipped as duplicate</span>`:''}
           ${u.approx?' · <i>from before the upload log — grouped by day and tab</i>':''}</span>
@@ -5722,9 +5741,10 @@ function paintUploads(){
       <div class="upbody">
         ${lines.length?`<table>
           <tr><th>Party</th><th>Item</th><th class="n">Qty</th><th class="n">Wt</th><th>Order date</th><th>Now</th></tr>
-          ${[...byP].map(([p,ls])=>ls.map((l,i)=>`<tr>
+          ${[...byP].map(([pk,ls],gi,arr)=>{ const p=ls[0].party, t=multi?ls[0].tab||'':null, prevT=gi&&multi?arr[gi-1][1][0].tab||'':null;
+            return (multi&&(gi===0||t!==prevT)?`<tr class="uptabrow"><td colspan="6"><b>${esc(t||'no tab')}</b></td></tr>`:'')+ls.map((l,i)=>`<tr>
             <td>${i?'':'<b>'+pnameHtml(p)+'</b>'}</td><td>${esc(l.item)}</td><td class="n mono">${esc(l.qty)}</td>
-            <td class="n mono">${esc(l.weight)}</td><td class="mono">${esc(l.date||'—')}</td><td>${where(l)}</td></tr>`).join('')).join('')}
+            <td class="n mono">${esc(l.weight)}</td><td class="mono">${esc(l.date||'—')}</td><td>${where(l)}</td></tr>`).join(''); }).join('')}
         </table>`:''}
         ${skipped.length?`<p class="hint" style="margin:10px 0 4px;color:var(--alert);font-weight:700">Skipped as duplicates — not added</p>
           <table><tr><th>Party</th><th>Item</th><th class="n">Qty</th><th>Order date</th><th>Why</th></tr>
@@ -5776,7 +5796,7 @@ function uploadTsv(lines){
 $('#upCopyAll').onclick=()=>{
   const qn=nameSearch($('#upSearch').value), qi=itemSearch($('#upSearch').value), ft=$('#upTab').value, fd=$('#upDate').value;
   const hit=l=>!qn||qn(l.party)||qi(l.item);
-  const ls=(S.uploads||[]).filter(u=>(!ft||(u.tab||'')===ft)&&(!fd||u.day===fd)).flatMap(u=>u.lines.filter(hit).map(l=>({...l,_u:u.id})));
+  const ls=(S.uploads||[]).filter(u=>(!ft||upTabsOf(u).includes(ft))&&(!fd||u.day===fd)).flatMap(u=>u.lines.filter(hit).map(l=>({...l,_u:u.id})));
   if(!ls.length){ flash('Nothing to copy'); return; }
   const txt=uploadTsv(ls), n=txt.split('\n').filter(x=>x.startsWith('\t')).length;
   copy(txt,`Copied ${n} line${n===1?'':'s'}${n<ls.length?` — ${ls.length-n} repeat${ls.length-n===1?'':'s'} left out`:''}`);
@@ -5815,7 +5835,7 @@ function findMissing(days){
       if(have.has(l.id)||logged.has(l.id)||del[l.id]) return;
       const k=contentKey(l.party,l.item,l.date);
       if(handK.has(k)||logK.has(k)||cxK.has(k)) return;
-      out.push({...l,tab:u.tab||'',day:u.day||'',upNo:u.no});
+      out.push({...l,tab:l.tab||u.tab||'',day:u.day||'',upNo:u.no});
     });
   });
   return out;
@@ -6354,15 +6374,18 @@ $('#addPaste').onclick=async()=>{
    opts.onAdded runs once lines are in (clears the box/form). */
 async function addOrderRows(rows,tab,note,noteEl,opts){
   opts=opts||{};
-  const {fresh,dupes}=classifyPaste(rows);
+  let {fresh,dupes}=classifyPaste(rows);
+  // v4.5: other questions shown in the same list (e.g. "already on hand under THRISSUR"), ticked = add
+  const preTick=new Set();
+  (opts.ask||[]).forEach(a=>{ const r=a.row; if(dupes.includes(r)) r.why=[r.why,a.why].filter(Boolean).join(' · '); else { r.why=a.why; dupes.push(r); preTick.add(r); } });
+  if(preTick.size){ fresh=fresh.filter(r=>!preTick.has(r)); dupes=rows.filter(r=>dupes.includes(r)); }
   const finish=async(toAdd,keptDupes)=>{
     const added=commitPasteRows(toAdd);
     const skippedRows=rows.filter(r=>!toAdd.includes(r));
     if(tab!=null){ if(added.length||skippedRows.length) recordUpload(tab,rows.length,added,skippedRows,opts.src,opts.extra); }
-    else{ // v2.5: an Order to Sheet batch holds several tabs - one Upload log entry per tab
-      [...new Set(rows.map(r=>r.tab||''))].forEach(t=>{
-        const a=added.filter(o=>(o.tab||'')===t), sk=skippedRows.filter(r=>(r.tab||'')===t);
-        if(a.length||sk.length) recordUpload(t,rows.filter(r=>(r.tab||'')===t).length,a,sk,opts.src,opts.extra); }); }
+    else{ // v4.5: an Order to Sheet send is ONE Upload log entry, whatever tabs it holds (each line keeps its tab)
+      const tabs=[...new Set(rows.map(r=>r.tab||''))];
+      if(added.length||skippedRows.length) recordUpload(tabs.join(', '),rows.length,added,skippedRows,opts.src,{...(opts.extra||{}),tabs}); }
     // a duplicate the person chose to add is genuine - remember how many copies are expected
     // so it isn't flagged as a duplicate afterwards
     if(keptDupes&&keptDupes.length){
@@ -6380,16 +6403,16 @@ async function addOrderRows(rows,tab,note,noteEl,opts){
   const byParty=new Map();
   dupes.forEach(d=>{ if(!byParty.has(d.party)) byParty.set(d.party,[]); byParty.get(d.party).push(d); });
   noteEl.innerHTML=`<div class="duppanel">
-    <div class="duphead">⚠ ${dupes.length} of ${rows.length} line${rows.length===1?'':'s'} look like duplicates or repeats — nothing has been added yet</div>
+    <div class="duphead">⚠ ${dupes.length} of ${rows.length} line${rows.length===1?'':'s'} ${preTick.size?'need a look (duplicates, repeats or another tab)':'look like duplicates or repeats'} — nothing has been added yet</div>
     <table>
       <tr><th style="width:34px"><input type="checkbox" class="chk" data-dupall-tick title="Tick / untick all"></th>
         <th>Party</th><th>Item</th><th class="n">Qty</th><th>Date</th><th>Why</th></tr>
       ${[...byParty].map(([p,ds])=>ds.map((d,i)=>`<tr class="duppick" data-di="${dupes.indexOf(d)}">
-        <td><input type="checkbox" class="chk" data-dtick="${dupes.indexOf(d)}" title="Tick to add this line anyway"></td>
+        <td><input type="checkbox" class="chk" data-dtick="${dupes.indexOf(d)}" title="Tick to add this line anyway"${preTick.has(d)?' checked':''}></td>
         <td>${i?'':'<b>'+pnameHtml(p)+'</b>'}</td><td>${esc(d.item)}</td><td class="n">${esc(d.qty)}</td>
         <td class="mono">${esc(d.date||'—')}</td><td class="dupwhy">${esc(d.why)}</td></tr>`).join('')).join('')}
     </table>
-    <p class="hint" style="margin:0 0 8px">Tick any line that is a genuine repeat order to add it too — unticked lines are skipped.</p>
+    <p class="hint" style="margin:0 0 8px">Tick any line that is a genuine repeat order to add it too — unticked lines are skipped.${preTick.size?' Lines for a party already on hand under another tab are ticked: they are added under the tab shown in Why - untick to skip, and check the other order if it should move.':''}</p>
     <div class="dupbtns">
       <button class="primary" data-dupskip></button>
       <button data-dupall>Add all ${rows.length} anyway</button>
@@ -6432,7 +6455,10 @@ async function addOrderRows(rows,tab,note,noteEl,opts){
    Order to Sheet reads to show "Taken in". Each tool writes only its own keys. */
 const TRAY_KEY='jw-tray-v1', RECEIPT_KEY='jw-tray-receipts-v1', OTS_SEEN='jw-ots-seen', LD_SEEN='jw-ld-seen';
 const lsJSON=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } };
-function trayBatches(){ const t=lsJSON(TRAY_KEY); return t&&Array.isArray(t.batches)?t.batches.filter(b=>b&&b.id&&Array.isArray(b.tabs)):[]; }
+function trayBatches(){ const t=lsJSON(TRAY_KEY), l=lsJSON(LEFT_KEY); return [...(t&&Array.isArray(t.batches)?t.batches:[]),...(l&&Array.isArray(l.batches)?l.batches:[])].filter(b=>b&&b.id&&Array.isArray(b.tabs)); }
+const LEFT_KEY='jw-ld-leftover-v1'; // v4.5: tabs of a sent batch this tool doesn't have - wait here for a tab to be picked
+function dropLeftover(id){ const l=lsJSON(LEFT_KEY); if(!l||!Array.isArray(l.batches)) return; try{ localStorage.setItem(LEFT_KEY,JSON.stringify({batches:l.batches.filter(x=>x.id!==id)})); }catch(_){} }
+function addLeftover(b){ const l=lsJSON(LEFT_KEY)||{}; const bs=(Array.isArray(l.batches)?l.batches:[]).filter(x=>x.id!==b.id&&Date.now()-(x.at||0)<30*864e5); bs.push(b); try{ localStorage.setItem(LEFT_KEY,JSON.stringify({batches:bs})); return true; }catch(e){ return false; } }
 function trayReceipts(){ const r=lsJSON(RECEIPT_KEY); return r&&r.receipts&&typeof r.receipts==='object'?r.receipts:{}; }
 function batchTaken(id){ return !!trayReceipts()[id]||(S.uploads||[]).some(u=>u.batch===id); }
 function trayWaiting(){ return trayBatches().filter(b=>!batchTaken(b.id)&&trayCoMatch(b)); }
@@ -7959,6 +7985,84 @@ async function autoConnect(){
   }
   if(!syncCfg&&CO!=='1'){ gotoView('routes'); flash('Connect '+coInfo().name+': paste its web app URL'+(u?'':' and key')); }
 }
+
+/* ---------- v4.5: Order Reader inside Logistics Desk ----------
+   The reader (its own site folder, back end, master list, passwords) opens in a window over this
+   tool. Its Send writes the batch to the tray as always and tells this window; the window closes
+   and the batch is added here at once: only duplicates / repeats and "party on hand under another
+   tab" are asked (one list). Tabs this tool doesn't have stay in the tray (LEFT_KEY) to be picked by
+   hand; a batch that doesn't add up stays in the tray untouched. Opened on its own, the reader works
+   exactly as before (tray). */
+function readerUrl(){ let u=''; try{ u=localStorage.getItem('ld:readerUrl')||''; }catch(_){}
+  return u||(location.hostname.endsWith('github.io')?'/whatsapp-order-reader/':'wor/index.html'); }
+const readerFullUrl=()=>new URL(readerUrl(),location.href).href;
+let orOpen=false, orPushed=false;
+function openReader(){
+  let w=$('#orWin');
+  if(!w){ w=document.createElement('div'); w.id='orWin'; w.className='orwin';
+    w.innerHTML=`<div class="orbar2"><button class="orback" id="orBack">← Back<span class="orlong"> to Logistics Desk</span></button><span class="orco"></span>
+      <button class="ghost orchrome" id="orChrome" title="Open the full Order Reader (menu, Setup, Master List) in Chrome"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#db4437"/><path d="M12 2a10 10 0 0 1 8.66 5H12z" fill="#db4437"/><path d="M20.66 7A10 10 0 0 1 12 22l4.33-7.5z" fill="#ffcd40"/><path d="M12 22A10 10 0 0 1 3.34 7l4.33 7.5z" fill="#0f9d58"/><path d="M3.34 7A10 10 0 0 1 20.66 7H12a5 5 0 0 0-4.33 2.5z" fill="#db4437"/><circle cx="12" cy="12" r="4.2" fill="#4285f4" stroke="#fff" stroke-width="1.6"/></svg> Open in Chrome</button></div>
+      <iframe id="orFrame" title="Order Reader"></iframe>`;
+    document.body.appendChild(w);
+    $('#orBack').onclick=()=>closeReader();
+    $('#orChrome').onclick=()=>window.open(readerFullUrl(),'_blank','noopener');
+  }
+  w.querySelector('.orco').textContent=coInfo().name;
+  const want=readerUrl()+(readerUrl().includes('?')?'&':'?')+'embed=ld&co='+encodeURIComponent(coInfo().name);
+  const f=$('#orFrame'); if(f.dataset.src!==want){ f.dataset.src=want; f.src=want; }
+  w.classList.add('on'); document.body.classList.add('orlock'); orOpen=true;
+  try{ history.pushState({orw:1},''); orPushed=true; }catch(_){}
+}
+function closeReader(fromPop){
+  const w=$('#orWin'); if(!w||!orOpen) return;
+  w.classList.remove('on'); document.body.classList.remove('orlock'); orOpen=false;
+  if(orPushed&&!fromPop){ orPushed=false; try{ history.back(); }catch(_){} } else orPushed=false;
+}
+window.addEventListener('popstate',()=>{ if(orOpen) closeReader(true); });
+window.addEventListener('message',e=>{
+  if(e.origin!==location.origin||!e.data||e.data.type!=='ots-sent') return;
+  closeReader(); gotoView('orders');
+  setTimeout(()=>trayAuto(e.data.id),60);
+});
+function readerUnsent(){ try{ const f=$('#orFrame'); return f&&f.contentWindow&&f.contentWindow.otsUnsentCount?f.contentWindow.otsUnsentCount():0; }catch(_){ return 0; } }
+window.addEventListener('beforeunload',e=>{ if(readerUnsent()>0){ e.preventDefault(); e.returnValue=''; } });
+// add a sent batch at once
+async function trayAuto(id){
+  const b=trayBatches().find(x=>x.id===id), box=$('#otsAuto');
+  if(!b){ flash('The batch was not found in the tray'); return; }
+  if(batchTaken(id)){ flash('That batch was already taken in'); return; }
+  box.hidden=false; box.scrollIntoView({block:'start'});
+  const say=h=>{ box.querySelector('.otsautomsg').innerHTML=h; };
+  if(!trayCoMatch(b)){ say(`✗ This batch is for <b>${esc(b.co)}</b> but <b>${esc(coInfo().name)}</b> is open here — it waits in the tray of ${esc(b.co)}.`); paintTray(); return; }
+  const ck=trayCheck(b);
+  if(ck.problems.length){ say(`✗ This batch does not add up, so it was not added — it waits below under "From Order to Sheet":<br>${ck.problems.map(esc).join('<br>')}`); paintTray(); return; }
+  const unknown=ck.tabs.filter(t=>!t.known), known=ck.tabs.filter(t=>t.known);
+  let leftNote='';
+  if(unknown.length){
+    const lb={id:b.id+'-tab',at:b.at,dev:b.dev,app:b.app,co:b.co,from:b.id,lines:unknown.reduce((a,t)=>a+t.sent,0),kg:Math.round(unknown.reduce((a,t)=>a+t.sentKg,0)*1000)/1000,
+      tabs:b.tabs.filter(t=>unknown.some(u=>u.tab===t.tab))};
+    if(!known.length){ say(`Every tab of this batch (${unknown.map(t=>esc(t.tab)).join(', ')}) is not a tab here — pick the tab under "From Order to Sheet" below.`); paintTray(); return; }
+    addLeftover(lb);
+    leftNote=` ${lb.lines} line${lb.lines===1?'':'s'} of ${unknown.map(t=>esc(t.tab)).join(', ')} (not a tab here) wait under "From Order to Sheet" for a tab.`;
+  }
+  const rows=known.flatMap(t=>t.rows.map(r=>({...r,tab:t.known})));
+  const qs=trayTabQuestions(rows);
+  const ask=[];
+  qs.forEach(q=>{ const ds=[...new Set(itemsOf(q.party).filter(o=>q.here.includes(o.tab)).map(o=>o.date))].join(', ');
+    rows.filter(r=>r.party===q.party&&r.tab===q.tab).forEach(r=>ask.push({row:r,why:`already on hand under ${q.here.join(', ')} (${q.lines} line${q.lines>1?'s':''}${ds?', '+ds:''}) — this adds it under ${q.tab}`})); });
+  const n=rows.length, tabCount={}; rows.forEach(r=>{ tabCount[r.tab]=(tabCount[r.tab]||0)+1; });
+  const out=box.querySelector('.otsautoout'); say(`From the Order Reader: ${n} line${n===1?'':'s'} · ${known.map(t=>esc(t.known)).join(', ')}.${leftNote}`);
+  await addOrderRows(rows,null,`Order Reader send of ${trayTime(b.at)}: ${n} lines.`,out,{src:'ots',extra:{batch:b.id},ask,
+    cancelMsg:'Cancelled — nothing added. The batch waits under "From Order to Sheet".',
+    onAdded:(toAdd,added,skipped)=>{
+      writeReceipt(b.id,{status:'added',added:added.length,skipped:skipped.length,tabs:tabCount,...(unknown.length?{waiting:unknown.map(t=>t.tab)}:{}),
+        skippedLines:skipped.slice(0,40).map(r=>({party:r.party,item:r.item,qty:r.qty,why:r.why||''}))});
+      trayLast=`✓ Order Reader send ${esc(trayTime(b.at))}: <b>${added.length} added</b>${skipped.length?`, ${skipped.length} skipped`:''}.${leftNote}`;
+      setTimeout(paintTray,50);
+    },onCancel:()=>{ if(unknown.length) dropLeftover(b.id+'-tab'); paintTray(); }});
+}
+$('#orderReaderBtn').onclick=e=>{ e.preventDefault(); openReader(); };
+$('#otsAutoClose').onclick=()=>{ $('#otsAuto').hidden=true; };
 /* ---------- v4.3: party messages + Confirm orders ----------
    Orders are grouped per party per day added (addedOn). Each group gets an order number (one
    continuous count per company sheet) and a card in Confirm orders. "Order Confirm" opens WhatsApp

@@ -358,3 +358,11 @@ Evidence: Paul's sync report 07-10 (polls "same" 4–11 s, pushes 10–27 s, 4 o
 - `tellItem(kind,party,lines,vars,ref)`, `tellOffer(items)`, `paintTell()` (`#tellBar`, `tellList`), `tellSentFor(kind,ref)`, `tellDispatchItems(g)` (snapshot + qtyGone → gone / left), `ordRefOf(lines,lang)`.
 - Hooks: hold save (`data-hsave`), cancel (`data-cxsave` after `cancelLines`), Apply delivery (`data-cleardel` after `applyLogEntry`), `data-telllog` on applied entries.
 - `orderStatusMap()`, `statusChips(its)` (Orders card), `paintStatusCard()` (`#statusCard` on Dashboard), `STATUS_ORDER`. Test `t_v44.js`.
+
+## v4.5 + Order Reader v5.13 (02-12-2026) — reader inside the tool. Tool only (Code.gs stays 4.3)
+- `readerUrl()` (override `localStorage ld:readerUrl`; github.io → `/whatsapp-order-reader/`; else `wor/index.html`), `openReader()` builds `#orWin` (`.orbar2`: `#orBack`, `.orco`, `#orChrome`; `#orFrame` src `…?embed=ld&co=<name>`), `closeReader(fromPop)`, popstate closes, `message` listener (same origin, `ots-sent`) → `closeReader`, `gotoView('orders')`, `trayAuto(id)`. `readerUnsent()` → reader's `window.otsUnsentCount()`; beforeunload warns.
+- `trayAuto(id)`: company check (`trayCoMatch`), `trayCheck` problems → stays in tray; unknown tabs → `addLeftover({id:id+'-tab',…})` (`LEFT_KEY='jw-ld-leftover-v1'`, `trayBatches()` merges it; `dropLeftover` on Cancel); `trayTabQuestions` → `opts.ask` rows (pre-ticked in the duplicate list, `why` text); `addOrderRows(rows,null,…,{src:'ots',extra:{batch},ask,onAdded:writeReceipt(...,waiting)})`. Result card `#otsAuto`.
+- Upload log: `recordUpload(tabs.join(', '),…,{tabs})` once per send; `upLine` keeps `tab`; `upTabsOf(u)`; `.uptabrow` group rows.
+- Reader v5.13: `EMBED` (embed=ld, parent same origin) → `body.oea-embed` hides `.oea-topbar/.oea-drawer/.oea-scrim`; `EMBED_CO` check in `sendToLD`; batch has `co`; after markSent posts `{type:'ots-sent',id}` to the parent.
+- Phone (≤520px): Back shows "← Back", bar doesn't wrap.
+
