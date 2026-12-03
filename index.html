@@ -692,6 +692,9 @@ body.orlock{overflow:hidden}
 .orbar2{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--green-dk);color:#fff;flex:0 0 auto;flex-wrap:wrap}
 .orback{background:#fff;color:var(--green-dk);border:0;font-weight:800;border-radius:8px;padding:7px 12px}
 .orco{background:#ffe9a8;color:#5a4300;border-radius:4px;padding:1px 8px;font-size:12px;font-weight:800}
+.orrco{background:#dff3e4;color:#14532d;border-radius:4px;padding:1px 8px;font-size:12px;font-weight:800;white-space:nowrap}
+.orrco.bad{background:#c62828;color:#fff}
+.orrco.none{background:#eceff1;color:#455a64}
 .orchrome{margin-left:auto;display:inline-flex;align-items:center;gap:6px;background:#fff!important;color:#222!important;border:0!important}
 #orFrame{flex:1 1 auto;border:0;width:100%;background:#fff}
 .uptabrow td{background:var(--panel2);font-size:12px;letter-spacing:.04em}
@@ -823,6 +826,8 @@ html[data-theme="night"] .stag.st-delayed,html[data-theme="night"] b.st-delayed{
 html[data-theme="night"] .stag.st-delayed{background:#3d3214;border-color:#735e30}
 html[data-theme="night"] .orback{background:var(--panel);color:var(--head-ink)}
 html[data-theme="night"] .orco{background:#3d3314;color:#f7de97}
+html[data-theme="night"] .orrco{background:#203224;color:#aae4c1}
+html[data-theme="night"] .orrco.none{background:#26292c;color:#becad0}
 html[data-theme="night"] .orchrome{background:var(--panel);color:#c7c7c7}
 html[data-theme="night"] #orFrame{background:var(--panel)}
 }
@@ -848,7 +853,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 }
 @media (max-width:640px){ .misstab{display:block;overflow-x:auto;white-space:nowrap} .outform{padding:8px} }
 @media (max-width:640px){ .userbtn{padding:4px 7px;gap:4px} .userbtn .uname{max-width:60px;overflow:hidden;text-overflow:ellipsis} .userbtn .uw{display:none} #userMenu{top:46px;right:6px} }
-@media (max-width:520px){ .userbtn .uname,.userbtn .ar{display:none} .userbtn{padding:4px 6px} .orlong{display:none} .orbar2{flex-wrap:nowrap} .orchrome{white-space:nowrap;padding:6px 9px} }
+@media (max-width:520px){ .userbtn .uname,.userbtn .ar{display:none} .userbtn{padding:4px 6px} .orlong{display:none} .orco,.orrco{font-size:11px;padding:1px 5px} .orctext{display:none} .orbar2{flex-wrap:nowrap} .orchrome{white-space:nowrap;padding:6px 9px} }
 /* v4.2.1 phone: the Orders batch buttons wrap onto lines instead of running off the card */
 @media (max-width:640px){ .oact{flex:1 1 100%;flex-wrap:wrap;row-gap:6px} .oact input[data-due]{width:118px!important} .ohead .osum{flex:1 1 auto}
   .oitems{grid-template-columns:minmax(0,1fr) minmax(34px,auto) minmax(34px,auto) minmax(44px,auto) minmax(20px,auto)} .oitems>div{padding:4px 6px} }
@@ -1676,7 +1681,7 @@ const store={
 };
 
 /* ---------- constants ---------- */
-const APP_VERSION='4.5', APP_BUILD='02-12-2026';
+const APP_VERSION='4.5.1', APP_BUILD='03-12-2026';
 /* Nothing is built in: routes, sheet tabs and vehicle types are all entered in Master Data.
    The lists below are used ONLY to carry over data saved by the old Loading Plan Builder, which
    had these built in - a restored old backup keeps working exactly as before. */
@@ -8000,19 +8005,30 @@ let orOpen=false, orPushed=false;
 function openReader(){
   let w=$('#orWin');
   if(!w){ w=document.createElement('div'); w.id='orWin'; w.className='orwin';
-    w.innerHTML=`<div class="orbar2"><button class="orback" id="orBack">← Back<span class="orlong"> to Logistics Desk</span></button><span class="orco"></span>
-      <button class="ghost orchrome" id="orChrome" title="Open the full Order Reader (menu, Setup, Master List) in Chrome"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#db4437"/><path d="M12 2a10 10 0 0 1 8.66 5H12z" fill="#db4437"/><path d="M20.66 7A10 10 0 0 1 12 22l4.33-7.5z" fill="#ffcd40"/><path d="M12 22A10 10 0 0 1 3.34 7l4.33 7.5z" fill="#0f9d58"/><path d="M3.34 7A10 10 0 0 1 20.66 7H12a5 5 0 0 0-4.33 2.5z" fill="#db4437"/><circle cx="12" cy="12" r="4.2" fill="#4285f4" stroke="#fff" stroke-width="1.6"/></svg> Open in Chrome</button></div>
+    w.innerHTML=`<div class="orbar2"><button class="orback" id="orBack">← Back<span class="orlong"> to Logistics Desk</span></button><span class="orco" title="Company open in Logistics Desk"></span><span class="orrco" title="Company the Order Reader is set to"></span>
+      <button class="ghost orchrome" id="orChrome" title="Open the full Order Reader (menu, Setup, Master List) in Chrome"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#db4437"/><path d="M12 2a10 10 0 0 1 8.66 5H12z" fill="#db4437"/><path d="M20.66 7A10 10 0 0 1 12 22l4.33-7.5z" fill="#ffcd40"/><path d="M12 22A10 10 0 0 1 3.34 7l4.33 7.5z" fill="#0f9d58"/><path d="M3.34 7A10 10 0 0 1 20.66 7H12a5 5 0 0 0-4.33 2.5z" fill="#db4437"/><circle cx="12" cy="12" r="4.2" fill="#4285f4" stroke="#fff" stroke-width="1.6"/></svg><span class="orctext"> Open in Chrome</span></button></div>
       <iframe id="orFrame" title="Order Reader"></iframe>`;
     document.body.appendChild(w);
     $('#orBack').onclick=()=>closeReader();
     $('#orChrome').onclick=()=>window.open(readerFullUrl(),'_blank','noopener');
   }
-  w.querySelector('.orco').textContent=coInfo().name;
+  w.querySelector('.orco').textContent='Desk: '+coInfo().name; paintReaderCo();
   const want=readerUrl()+(readerUrl().includes('?')?'&':'?')+'embed=ld&co='+encodeURIComponent(coInfo().name);
   const f=$('#orFrame'); if(f.dataset.src!==want){ f.dataset.src=want; f.src=want; }
   w.classList.add('on'); document.body.classList.add('orlock'); orOpen=true;
   try{ history.pushState({orw:1},''); orPushed=true; }catch(_){}
 }
+// 4.5.1: which company the reader is set to (its own saved connection, same site) next to the Desk's
+function readerCo(){ try{ const c=JSON.parse(localStorage.getItem('oea-conn')||'null'); return c&&c.location?String(c.location):''; }catch(_){ return ''; } }
+function paintReaderCo(){
+  const el=document.querySelector('#orWin .orrco'); if(!el) return;
+  const rc=readerCo(), dc=coInfo().name, same=!rc||rc.toLowerCase()===dc.toLowerCase();
+  el.textContent=rc?(same?'Reader: '+rc+' ✓':'Reader: '+rc+' ✗ not '+dc):'Reader: not connected';
+  el.classList.toggle('bad',!!rc&&!same); el.classList.toggle('none',!rc);
+  el.title=rc?(same?'Both tools are on '+dc:'The reader is set to '+rc+' - Send will be refused. Switch one of them so both are the same company.'):'The reader has no company set (Setup in Open in Chrome) - Send still works';
+}
+window.addEventListener('storage',e=>{ if(orOpen&&(!e.key||e.key==='oea-conn')) paintReaderCo(); });
+setInterval(()=>{ if(orOpen) paintReaderCo(); },3000);
 function closeReader(fromPop){
   const w=$('#orWin'); if(!w||!orOpen) return;
   w.classList.remove('on'); document.body.classList.remove('orlock'); orOpen=false;

@@ -366,3 +366,7 @@ Evidence: Paul's sync report 07-10 (polls "same" 4–11 s, pushes 10–27 s, 4 o
 - Reader v5.13: `EMBED` (embed=ld, parent same origin) → `body.oea-embed` hides `.oea-topbar/.oea-drawer/.oea-scrim`; `EMBED_CO` check in `sendToLD`; batch has `co`; after markSent posts `{type:'ots-sent',id}` to the parent.
 - Phone (≤520px): Back shows "← Back", bar doesn't wrap.
 
+## v4.5.1 (03-12-2026) — reader company tag
+- `readerCo()` reads `localStorage['oea-conn'].location`; `paintReaderCo()` fills `#orWin .orrco` (classes `bad` / `none`); called on open, on `storage` events for `oea-conn`, and every 3 s while `orOpen`. Desk tag reads "Desk: <name>". Phone: `.orctext` hidden (icon-only Chrome button).
+- Order Reader renamed v5.13 → **v6.3** (single-digit parts).
+
