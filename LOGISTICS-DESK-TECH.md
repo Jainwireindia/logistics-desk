@@ -370,3 +370,9 @@ Evidence: Paul's sync report 07-10 (polls "same" 4–11 s, pushes 10–27 s, 4 o
 - `readerCo()` reads `localStorage['oea-conn'].location`; `paintReaderCo()` fills `#orWin .orrco` (classes `bad` / `none`); called on open, on `storage` events for `oea-conn`, and every 3 s while `orOpen`. Desk tag reads "Desk: <name>". Phone: `.orctext` hidden (icon-only Chrome button).
 - Order Reader renamed v5.13 → **v6.3** (single-digit parts).
 
+## v4.5.2 (08-12-2026) — Route from Google Maps: fix any row, town spots not ticked
+- `openRoutePanel` → `picker(s)` on every matched row and every "Not found" party: all `link.segs`, numbered, "(now: party)"; the choice goes to `manual` (existing logic: the stop is taken from whoever had it).
+- `matchRouteLink` → `take(s,k)` moves to an unused stop with the same `rlNorm` text when k is already used (two identical town stops).
+- `rlIsShop(seg,p)`: coordinates, or a name word of the party (minus place words: `place`, site, location, last two words of the name, generic shop words) in `rlHead(seg)`. `spotNote(s)`: town → not ticked; spot shared with another party (<50 m) → not ticked; changed in Maps and only coordinates → "check the party first". Shop-name stops are ticked even on changed rows.
+- Phone CSS (≤640px): `.rltbl` rows as blocks. `.rlpick` max 260px on PC.
+- Order Reader v6.3.1 – v6.3.3 (other repo): `extractQty` comma parts with units, `partSpec` size-chain swap + own-item fallback, cross-window `storage` sync (`tableKeyOf`), kg pack size before `-n`.

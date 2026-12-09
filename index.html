@@ -478,7 +478,7 @@ tr.siterow td{background:rgba(31,95,168,.04)}
 .rltbl{margin-top:10px}
 .rltbl tr.rlchg td{background:#fff6d6}
 .rlnote{font-size:11.5px;color:#8a5a00;margin-top:2px}
-.rlpick{width:auto;max-width:100%;font-size:12.5px;padding:3px 6px}
+.rlpick{width:100%;max-width:260px;min-width:0;font-size:12.5px;padding:3px 6px;text-overflow:ellipsis}
 .rlun{margin-top:4px;color:var(--ink);font-weight:400}.rlun .g{color:var(--mute)}
 .rlsave{display:inline-flex;gap:4px;align-items:center;text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;color:inherit;margin:0}
 .rlsave input{width:auto}
@@ -857,6 +857,10 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 /* v4.2.1 phone: the Orders batch buttons wrap onto lines instead of running off the card */
 @media (max-width:640px){ .oact{flex:1 1 100%;flex-wrap:wrap;row-gap:6px} .oact input[data-due]{width:118px!important} .ohead .osum{flex:1 1 auto}
   .oitems{grid-template-columns:minmax(0,1fr) minmax(34px,auto) minmax(34px,auto) minmax(44px,auto) minmax(20px,auto)} .oitems>div{padding:4px 6px} }
+@media (max-width:640px){ /* v4.5.2: Route from Google Maps on a phone - each stop as a block, not a wide table */
+  .rltbl,.rltbl tbody,.rltbl tr,.rltbl td{display:block;width:auto} .rltbl tr:first-child{display:none}
+  .rltbl tr{padding:8px 0;border-bottom:1px solid var(--line,#e5e7eb)} .rltbl td{border:0;padding:2px 0} .rltbl td.num{font-weight:700}
+  .rltbl td.num::before{content:'Stop '} .rlpick{max-width:100%} .rlcard{padding:12px} }
 </style>
 </head>
 <body>
@@ -1681,7 +1685,7 @@ const store={
 };
 
 /* ---------- constants ---------- */
-const APP_VERSION='4.5.1', APP_BUILD='03-12-2026';
+const APP_VERSION='4.5.2', APP_BUILD='08-12-2026';
 /* Nothing is built in: routes, sheet tabs and vehicle types are all entered in Master Data.
    The lists below are used ONLY to carry over data saved by the old Loading Plan Builder, which
    had these built in - a restored old backup keeps working exactly as before. */
@@ -2384,7 +2388,8 @@ function matchRouteLink(l,link,sentList,manual){
     return {st,idx,p,pin:pinOf(p),sent:sent.get(p)||'',head:rlHead(parsePin(loc)?(r.place||titleCase(siteOf(p).site)||''):loc)||rlHead(r.place)||rlHead(titleCase(siteOf(p).site)),seg:-1,changed:false,manual:false}; });
   const segUsed=link.segs.map(()=>[]);
   const isStart=(h,k)=>start&&h===start&&(k===0||k===link.segs.length-1);
-  const take=(s,k)=>{ s.seg=k; segUsed[k].push(s); };
+  // v4.5.2: two parties in one town give two stops reading the same ("Kundara, Keralam" twice) - one each
+  const take=(s,k)=>{ if(segUsed[k].length){ const n=rlNorm(link.segs[k]), j=link.segs.findIndex((sg,i)=>i!==k&&!segUsed[i].length&&rlNorm(sg)===n); if(j>=0) k=j; } s.seg=k; segUsed[k].push(s); };
   // exactly what Map route sent for this party
   link.segs.forEach((sg,k)=>{ const n=rlNorm(sg); stops.forEach(s=>{ if(s.seg!==-1||!s.sent) return;
     const sp=parsePin(s.sent); if((sp&&link.pts[k]&&kmBetween(sp,link.pts[k])<0.3)||(!sp&&rlNorm(s.sent)===n)) take(s,k); }); });
@@ -2431,6 +2436,18 @@ function matchRouteLink(l,link,sentList,manual){
   const lostSegs=link.segs.map((sg,k)=>({sg,k})).filter(x=>!segUsed[x.k].length&&!(start&&rlHead(x.sg)===start));
   return {matched,unmatched,lostSegs,order:[...matched,...unmatched].map(s=>s.st)};
 }
+/* v4.5.2: is a link stop the shop itself, or only a town / area name ("Kundara, Keralam", "Kollam 691006")?
+   A town's spot is the town centre, not the shop, so it is never ticked to be saved as an exact spot. A stop counts
+   as the shop when its first part shares a name word with the party (not the party's place), or it is typed as
+   coordinates. */
+function rlIsShop(seg,p){
+  if(parsePin(seg)) return true;
+  const r=S.parties[p]||{}, words=t=>rlNorm(t).replace(/[^a-z ]/g,' ').split(' ').filter(w=>w.length>=4);
+  const placeW=new Set([...words(r.place),...words(titleCase(siteOf(p).site||'')),...words(partyLocation(p)),...words(siteOf(p).base).slice(-2)]);   // a name ends with its place ("… SREEKARYAM TVM")
+  const generic=new Set(['steel','steels','traders','trading','hardware','hardwares','agencies','enterprises','stores','store','company','metals','pipes','building','materials','industries','corporation','centre','center','shop','junction','road','near','keralam','kerala','india']);
+  const mine=new Set(words(siteOf(p).base).filter(w=>!placeW.has(w)&&!generic.has(w)));
+  return rlHead(seg).split(' ').some(w=>mine.has(w));
+}
 function openRoutePanel(laneId){
   const l=S.plan.lanes.find(x=>x.id===laneId); if(!l) return;
   let box=$('#rlPanel'); if(!box){ box=document.createElement('div'); box.id='rlPanel'; box.className='rlpanel'; document.body.appendChild(box); }
@@ -2446,17 +2463,21 @@ function openRoutePanel(laneId){
     const out=box.querySelector('#rlOut');
     const ms=mapSentOf(l.id), m=matchRouteLink(l,link,ms&&ms.list,manual);
     const spots=m.matched.filter(s=>link.pts[s.seg]&&(!s.pin||kmBetween(s.pin,link.pts[s.seg])>0.3));
-    const pickable=s=>[...m.lostSegs.map(x=>x.k),...(s.seg>=0?[s.seg]:[])].sort((a,b)=>a-b);
-    const picker=s=>`<select class="rlpick" data-rlpick="${s.idx}"><option value="-1">— not in the link —</option>${pickable(s).map(k=>`<option value="${k}"${k===s.seg?' selected':''}>${esc(link.segs[k])}</option>`).join('')}</select>`;
+    // v4.5.2: every row can be put right - any stop of the link can be given to the party (the party that had it
+    // moves to "not found" and can be given another), numbered because two stops can read the same ("Kundara")
+    const picker=s=>`<select class="rlpick" data-rlpick="${s.idx}" title="Wrong stop? Pick the right one"><option value="-1">— not in the link —</option>${link.segs.map((sg,k)=>`<option value="${k}"${k===s.seg?' selected':''}>${k+1} · ${esc(sg)}${k!==s.seg&&m.matched.some(x=>x.seg===k)?' (now: '+esc(m.matched.filter(x=>x.seg===k).map(x=>x.p).join(', '))+')':''}</option>`).join('')}</select>`;
+    // which spots are ticked to save: only a shop's own spot, not a town's, and not one two parties share
+    const shared=s=>m.matched.find(x=>x!==s&&x.seg>=0&&link.pts[x.seg]&&kmBetween(link.pts[x.seg],link.pts[s.seg])<0.05);
+    const spotNote=s=>{ if(!rlIsShop(link.segs[s.seg],s.p)) return 'a town / area, not the shop - tick only if it is the shop'; const o=shared(s); if(o) return 'same spot as '+o.p+' - tick only if it is the shop'; if(s.changed&&!s.manual&&parsePin(link.segs[s.seg])) return 'check the party first'; return ''; };   // a stop carrying the shop's own name confirms the party
     out.innerHTML=(ms?'':`<p class="hint" style="margin:8px 0 0">Map route was not opened for this vehicle on this device, so stops are matched by place name only.</p>`)+
       `<table class="rltbl"><tr><th>#</th><th>Stop in the link</th><th>Party</th><th>Spot from the link</th></tr>
       ${m.matched.map((s,i)=>{ const pt=link.pts[s.seg], sv=spots.includes(s);
-        return `<tr${s.changed?' class="rlchg"':''}><td class="num">${i+1}</td><td>${s.changed?picker(s)+`<div class="rlnote">${s.manual?'your pick':'changed in Google Maps'}${s.sent?' · the tool sent: '+esc(s.sent):''}</div>`:esc(link.segs[s.seg])}</td><td>${pnameHtml(s.p)}</td>
-          <td>${pt?`<span class="mono">${esc(pt)}</span>${sv?` <label class="rlsave"><input type="checkbox" data-rlspot="${s.idx}"${s.changed?'':' checked'}> save as exact spot${s.pin?' (replaces '+esc(s.pin)+')':''}</label>`:' <span class="spotok">✓ already saved</span>'}`:'<span class="hint">none in the link</span>'}</td></tr>`; }).join('')}
+        return `<tr${s.changed?' class="rlchg"':''}><td class="num">${i+1}</td><td>${picker(s)}${s.changed?`<div class="rlnote">${s.manual?'your pick':'changed in Google Maps'}${s.sent?' · the tool sent: '+esc(s.sent):''}</div>`:''}</td><td>${pnameHtml(s.p)}</td>
+          <td>${pt?`<span class="mono">${esc(pt)}</span>${sv?(()=>{ const nt=spotNote(s); return ` <label class="rlsave"><input type="checkbox" data-rlspot="${s.idx}"${nt?'':' checked'}> save as exact spot${s.pin?' (replaces '+esc(s.pin)+')':''}</label>${nt?`<div class="rlnote">${esc(nt)}</div>`:''}`; })():' <span class="spotok">✓ already saved</span>'}`:'<span class="hint">none in the link</span>'}</td></tr>`; }).join('')}
       </table>
-      ${m.unmatched.length?`<div class="trayerr">Not found in the link (kept at the end, in their current order):${m.unmatched.map(s=>`<div class="rlun">${pnameHtml(s.p)}${s.sent?' <span class="g">· the tool sent: '+esc(s.sent)+'</span>':''} ${m.lostSegs.length?'— it is '+picker(s):''}</div>`).join('')}</div>`:''}
+      ${m.unmatched.length?`<div class="trayerr">Not found in the link (kept at the end, in their current order):${m.unmatched.map(s=>`<div class="rlun">${pnameHtml(s.p)}${s.sent?' <span class="g">· the tool sent: '+esc(s.sent)+'</span>':''} — it is ${picker(s)}</div>`).join('')}</div>`:''}
       ${m.lostSegs.length?`<p class="hint">Stops in the link that match no party on this vehicle: ${m.lostSegs.map(x=>esc(x.sg)).join(' · ')}</p>`:''}
-      ${m.matched.some(s=>s.changed)?`<p class="hint">Rows in yellow: a place you changed in Google Maps, matched by the stops around it. Check the party, change it in the box if wrong. Their spot is not ticked - tick it if the place is right.</p>`:''}
+      <p class="hint">A stop read wrong? Pick the right stop in its box - the party that had it moves to "not found" to be given its own.${m.matched.some(s=>s.changed)?' Rows in yellow: a place you changed in Google Maps, matched by the stops around it - check the party.':''} Only a shop's own spot is ticked; a town name ("Kundara") gives the town centre.</p>
       ${link.mode&&link.mode!=='car'?`<p class="trayerr">This link is set to ${esc(link.mode)} — Map route links from this tool are always by car.</p>`:''}
       <div class="traybtns"><button class="primary tiny" data-rlorder>Use this delivery order</button>
         ${spots.length?`<button class="tiny" data-rlspots>Save the ticked spots</button>`:''}</div>
