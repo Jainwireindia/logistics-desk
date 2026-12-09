@@ -379,3 +379,6 @@ Evidence: Paul's sync report 07-10 (polls "same" 4–11 s, pushes 10–27 s, 4 o
 
 ## v4.5.3 (09-12-2026) — report trip items in columns
 - `riItems(ls)` → `<div class="ritems">` of `<span>item <b>×qty</b></span>`; used by `tripHtml` (both godown and vehicle trips), so Party history, Vehicle & driver trips and Day-wise. CSS `.ritems{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}`; phone (≤640px) 2 columns, `max-width:calc(100vw - 70px)` because the report table scrolls sideways.
+
+## v4.5.4 (09-12-2026) — Req delivery on Orders cards
+- Orders card `.oact`: `<button class="oreq" data-oreq="party">Req delivery – <otherCo().name></button>` (only when `otherCo()`); handler in the Orders binder → `openReqForm([party])`. Same request as 4.2 (all waiting lines of the party: `unplacedItems(p)` not held). Test `t_v454.js` (two sheets in `gas_mock`).

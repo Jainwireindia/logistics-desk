@@ -1687,7 +1687,7 @@ const store={
 };
 
 /* ---------- constants ---------- */
-const APP_VERSION='4.5.3', APP_BUILD='09-12-2026';
+const APP_VERSION='4.5.4', APP_BUILD='09-12-2026';
 /* Nothing is built in: routes, sheet tabs and vehicle types are all entered in Master Data.
    The lists below are used ONLY to carry over data saved by the old Loading Plan Builder, which
    had these built in - a restored old backup keeps working exactly as before. */
@@ -3323,6 +3323,7 @@ function paintOrders(){
               <input data-due="${esc(p)}" data-duetab="${esc(blockTab)}" data-duedate="${esc(d)}" value="${esc(isoToDMY(dueOf(p,blockTab,d)))}" placeholder="dd-mm-yyyy" title="Due date for just this ${esc(d||'undated')} batch" style="width:100px">
               <button class="tiny ${editing?'primary':'ghost'}" data-eedit="${esc(p)}" title="${editing?'Done editing':'Edit this order'}">${editing?'✓ Done':'✎'}</button>
               <button class="tiny ghost" data-godown="${esc(p)}" data-gdkey="${esc(p+'|'+batchKey(blockTab,d))}" title="The party collected from the godown — recorded in the Plan log and Reports, not deleted">Godown collected</button>
+              ${otherCo()?`<button class="tiny ghost oreq" data-oreq="${esc(p)}" title="Ask ${esc(otherCo().name)} to deliver this party's waiting lines (same as Build plan → Select parties → Ask). Lines go on hold here until they answer.">Req delivery – ${esc(otherCo().name)}</button>`:''}
               <button class="tiny ghost" data-ocancel="${esc(p)}" data-ockey="${esc(p+'|'+batchKey(blockTab,d))}" title="The party cancelled all or part of this order — reduced or removed here, and recorded in Reports → Party history">Cancel order</button>
               <button class="tiny ghost" data-odel="${esc(p)}" data-odeldate="${esc(d)}" data-odeltab="${esc(blockTab)}" title="For a mistake (wrong paste, typed twice) — not recorded anywhere. Use Cancel order when the party cancels.">Remove</button>
             </span>
@@ -3377,6 +3378,7 @@ function wireOrderBox(box){
       tellOffer([tellItem('cancel',p,cx.map(c=>{ const o=keep.find(k=>k.item===c.item&&k.date===c.date)||{}; return {party:p,item:c.item,qty:c.qty,date:c.date,addedOn:o.addedOn}; }),{reason},'cancel:'+(cx[0]||{}).id)]);
     });
   });
+  box.querySelectorAll('[data-oreq]').forEach(b=>b.onclick=()=>openReqForm([b.dataset.oreq]));   // v4.5.4
   box.querySelectorAll('[data-godown]').forEach(b=>b.onclick=()=>{ godownForm=godownForm===b.dataset.gdkey?null:b.dataset.gdkey; renderOrders(); renderDash(); });
   box.querySelectorAll('[data-gdcancel]').forEach(b=>b.onclick=()=>{ godownForm=null; renderOrders(); renderDash(); });
   box.querySelectorAll('[data-gdsave]').forEach(b=>b.onclick=()=>{
