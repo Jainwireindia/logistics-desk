@@ -376,3 +376,6 @@ Evidence: Paul's sync report 07-10 (polls "same" 4–11 s, pushes 10–27 s, 4 o
 - `rlIsShop(seg,p)`: coordinates, or a name word of the party (minus place words: `place`, site, location, last two words of the name, generic shop words) in `rlHead(seg)`. `spotNote(s)`: town → not ticked; spot shared with another party (<50 m) → not ticked; changed in Maps and only coordinates → "check the party first". Shop-name stops are ticked even on changed rows.
 - Phone CSS (≤640px): `.rltbl` rows as blocks. `.rlpick` max 260px on PC.
 - Order Reader v6.3.1 – v6.3.3 (other repo): `extractQty` comma parts with units, `partSpec` size-chain swap + own-item fallback, cross-window `storage` sync (`tableKeyOf`), kg pack size before `-n`.
+
+## v4.5.3 (09-12-2026) — report trip items in columns
+- `riItems(ls)` → `<div class="ritems">` of `<span>item <b>×qty</b></span>`; used by `tripHtml` (both godown and vehicle trips), so Party history, Vehicle & driver trips and Day-wise. CSS `.ritems{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}`; phone (≤640px) 2 columns, `max-width:calc(100vw - 70px)` because the report table scrolls sideways.

@@ -110,6 +110,7 @@ nav button.on{background:#fff;color:var(--green-dk);border-color:#fff}
 .rtrip{margin:4px 0 8px}
 .rtrip .rh{font-weight:700;font-size:12.5px}
 .rtrip .ri{font-size:12.5px;color:#333;padding-left:12px}
+.ritems{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1px 22px;margin:1px 0 3px}.ritems span{overflow-wrap:anywhere}.ritems b{white-space:nowrap}.ritems b{font-weight:600}
 .tag.unconf{background:#fff1d6;color:#8a5a00;border:1px solid #f0d58f}
 .mmaster .mglabel{color:#ffe9a8}
 .wabtn{background:#25d366;border-color:#1ea952;color:#fff;font-weight:700}
@@ -861,6 +862,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
   .rltbl,.rltbl tbody,.rltbl tr,.rltbl td{display:block;width:auto} .rltbl tr:first-child{display:none}
   .rltbl tr{padding:8px 0;border-bottom:1px solid var(--line,#e5e7eb)} .rltbl td{border:0;padding:2px 0} .rltbl td.num{font-weight:700}
   .rltbl td.num::before{content:'Stop '} .rlpick{max-width:100%} .rlcard{padding:12px} }
+@media (max-width:640px){ .ritems{grid-template-columns:1fr 1fr;gap:2px 12px;max-width:calc(100vw - 70px)} .rtrip .ri{padding-left:4px} .rtrip .rh{max-width:calc(100vw - 60px)} }
 </style>
 </head>
 <body>
@@ -1685,7 +1687,7 @@ const store={
 };
 
 /* ---------- constants ---------- */
-const APP_VERSION='4.5.2', APP_BUILD='08-12-2026';
+const APP_VERSION='4.5.3', APP_BUILD='09-12-2026';
 /* Nothing is built in: routes, sheet tabs and vehicle types are all entered in Master Data.
    The lists below are used ONLY to carry over data saved by the old Loading Plan Builder, which
    had these built in - a restored old backup keeps working exactly as before. */
@@ -5389,16 +5391,18 @@ function tripsOf(lines){
     t.lines.push(l); t.kg+=l.weight; t.parties.add(l.party); });
   return [...m.values()].sort((a,b)=>b.dk.localeCompare(a.dk));
 }
+// v4.5.3: a trip's items in neat columns that wrap (Paul 09-12: not one long comma line, not one per line)
+const riItems=ls=>`<div class="ritems">${ls.map(l=>`<span>${esc(l.item)} <b>×${esc(l.qty)}</b></span>`).join('')}</div>`;
 // one trip: vehicle number, driver, load, then each party (first delivery first) with its items
 function tripHtml(t,showParty,noDate){
   const g=t.g, pct=t.cap?Math.round(t.kg/t.cap*100):null;
   const byP=new Map(); tripParties(t).forEach(p=>byP.set(p,[])); t.lines.forEach(l=>byP.get(l.party).push(l));
   if(g.godown) return `<div class="rtrip"><div class="rh">${noDate?'':esc(t.date||'no date')+' · '}<b>Godown collection</b> · ${num(+t.kg.toFixed(1))} kg</div>
-    ${[...byP].filter(([p,ls])=>ls.length).map(([p,ls])=>`<div class="ri">${showParty?`<b>${pnameHtml(p)}</b> — `:''}${ls.map(l=>`${esc(l.item)} ×${esc(l.qty)}`).join(', ')}</div>`).join('')}</div>`;
+    ${[...byP].filter(([p,ls])=>ls.length).map(([p,ls])=>`<div class="ri">${showParty?`<b>${pnameHtml(p)}</b>`:''}${riItems(ls)}</div>`).join('')}</div>`;
   return `<div class="rtrip"><div class="rh">${noDate?'':esc(t.date||'no date')+' · '}<b>${esc(g.vehicleNo||g.vehicle||'vehicle')}</b>${g.vehicleNo&&g.vehicle?` <span class="hint">(${esc(g.vehicle)})</span>`:!g.vehicleNo?' <span class="hint">(no number)</span>':''}
     · Driver: ${g.driver?esc(g.driver):'<span class="hint">not set</span>'}
     · ${num(+t.kg.toFixed(1))} kg${pct!=null?` <span class="hint">(${pct}% of ${num(t.cap)})</span>`:''}${t.conf?'':' <span class="tag unconf">NOT CONFIRMED</span>'}</div>
-    ${[...byP].filter(([p,ls])=>ls.length).map(([p,ls])=>`<div class="ri">${showParty?`<b>${pnameHtml(p)}</b> — `:''}${ls.map(l=>`${esc(l.item)} ×${esc(l.qty)}`).join(', ')}</div>`).join('')}</div>`;
+    ${[...byP].filter(([p,ls])=>ls.length).map(([p,ls])=>`<div class="ri">${showParty?`<b>${pnameHtml(p)}</b>`:''}${riItems(ls)}</div>`).join('')}</div>`;
 }
 let repLast=[];
 let repSub='vehicle'; // Vehicle & driver trips: which way the trips are grouped
