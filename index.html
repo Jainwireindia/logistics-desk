@@ -325,6 +325,7 @@ th.n,td.n{text-align:right}
 .lroutes .pill{font-size:10px;padding:1px 6px;margin:0}
 .pill.xon{background:#fdeeee;border-color:var(--alert);color:var(--alert);text-decoration:line-through;font-weight:600}
 .lxwrap{margin-top:5px;font-size:11px}
+.lnsfold{margin-top:6px}.lnsfold .lxtoggle{color:#a5670a}.lnsfold .lxtoggle.bad{color:var(--alert)}
 .lxtoggle{border:none;background:transparent;padding:0;font-size:11px;color:var(--mute);font-weight:600;cursor:pointer}
 .lxtoggle:hover{color:var(--ink)}
 .lxsum{color:var(--alert);font-weight:600;margin-left:4px}
@@ -363,6 +364,7 @@ th.n,td.n{text-align:right}
 .items{margin:5px 0 0;padding:5px 0 0;border-top:1px dotted var(--edge);
   font-size:11.5px;color:#33404f;display:flex;flex-direction:column;gap:2px}
 .items div{display:flex;gap:6px;align-items:baseline}
+.fremark{display:inline-block;margin-left:8px;font-size:12px;font-weight:600;color:#8a5a00;background:#fff3d6;border:1px solid #f1d29a;border-radius:5px;padding:0 6px;user-select:all;cursor:text}
 .lnospot{font-size:12px;color:#8a4b00;background:#fff6e5;border-radius:5px;padding:4px 7px;margin-top:5px;line-height:1.35}.lnospot.bad{color:#a01818;background:#fdecec}.tag.nospot{background:#fff1d6;color:#8a4b00;border-color:#f1d29a}
 .pc .items .ibatch{display:block;font-size:11px;font-weight:700;color:#5b6470;background:#f1f3f5;border-radius:4px;padding:1px 6px;margin:5px 0 2px}.pc .items .ibatch:first-child{margin-top:0}.pc .items .ibatch.old{color:#8a4b00;background:#fff1d6}
 .items span{color:var(--mute);flex:0 0 auto}
@@ -770,6 +772,7 @@ html[data-theme="night"] .pc{background:var(--panel)}
 html[data-theme="night"] .pc .drag:hover{color:var(--head-ink)}
 html[data-theme="night"] .seqin{color:var(--head-ink)}
 html[data-theme="night"] .items{color:#bdc6d1}
+html[data-theme="night"] .fremark{background:#3d3214;color:#f7de97;border-color:#6b5520}
 html[data-theme="night"] .lnospot{background:#3d3214;color:#f7de97}html[data-theme="night"] .lnospot.bad{background:#4a1d1d;color:#f3b0b0}html[data-theme="night"] .tag.nospot{background:#3d3214;color:#f7de97;border-color:#6b5520}
 html[data-theme="night"] .pc .items .ibatch{background:#2a3038;color:#aeb7c2}html[data-theme="night"] .pc .items .ibatch.old{background:#3d3214;color:#f7de97}
 html[data-theme="night"] .multibatch,html[data-theme="night"] .items span.multibatch{color:#a3b6eb}
@@ -1691,7 +1694,7 @@ const store={
 };
 
 /* ---------- constants ---------- */
-const APP_VERSION='4.5.6', APP_BUILD='15-12-2026';
+const APP_VERSION='4.5.8', APP_BUILD='15-12-2026';
 /* Nothing is built in: routes, sheet tabs and vehicle types are all entered in Master Data.
    The lists below are used ONLY to carry over data saved by the old Loading Plan Builder, which
    had these built in - a restored old backup keeps working exactly as before. */
@@ -3201,6 +3204,7 @@ function paintDash(){ paintReqs(); try{ paintStatusCard(); }catch(e){ showError(
 const editingParties=new Set(); // which party blocks are in edit mode - not persisted, resets on reload
 const newCombo=new Set();       // routes ticked for the combination being built, not persisted
 const comboOpen=new Set();      // which dashboard possible-plan rows are expanded
+const laneSpotOpen=new Set();   // v4.5.7: vehicles with the no-map-spot list open
 const laneExclOpen=new Set();   // which Build Plan vehicles have their Exclude routes list expanded
 const stockShortOpen=new Set(); // which dashboard stock-shortage rows are expanded
 let ordQuery='';                // shared between the Dashboard and Add-orders copies of the list
@@ -3817,8 +3821,11 @@ function paintPlan(){
         ${l.stops.length?`<div class="lbtns"><button class="tiny" data-lmap="${l.id}" title="Open the stops in delivery order in Google Maps (by car)">🗺 Map route${(()=>{ const r=laneMapRoute(l), m=r.missing.length, a=r.approx.length; return m?` <span style="color:var(--alert)">(${m} without place)</span>`:a?` <span style="color:#a5670a" title="Found by place name, not an exact spot: ${esc(r.approx.map(pnameText).join(', '))}">(${a} no exact spot)</span>`:''; })()}</button>
           <button class="tiny ghost" data-lroute="${l.id}" title="Paste a Google Maps route link from Chrome to use its stop order and spots">📋 Route from Maps</button></div>${(()=>{
             // v4.5.6: name the parties with no exact spot / no place (was only in a hover title, invisible on a phone)
-            const r=laneMapRoute(l); return (r.missing.length?`<div class="lnospot bad">No place for the map: ${esc(r.missing.map(pnameText).join(', '))}</div>`:'')
-              +(r.approx.length?`<div class="lnospot">No exact map spot (found by place name): ${esc(r.approx.map(pnameText).join(', '))} <span class="hint">- add their map link in Parties &amp; map</span></div>`:''); })()}`:''}
+            // v4.5.7: folded like Exclude routes - closed by default, open state kept per vehicle on this device
+            const r=laneMapRoute(l), n=r.missing.length+r.approx.length; if(!n) return '';
+            const op=laneSpotOpen.has(l.id);
+            return `<div class="lnsfold"><button class="lxtoggle${r.missing.length?' bad':''}" data-lnstog="${l.id}" title="Show / hide which parties have no exact map spot">${op?'▾':'▸'} ${r.approx.length?r.approx.length+' without exact map spot':''}${r.approx.length&&r.missing.length?' · ':''}${r.missing.length?r.missing.length+' without place':''}</button>${op?(r.missing.length?`<div class="lnospot bad">No place for the map: ${esc(r.missing.map(pnameText).join(', '))}</div>`:'')
+              +(r.approx.length?`<div class="lnospot">No exact map spot (found by place name): ${esc(r.approx.map(pnameText).join(', '))} <span class="hint">- add their map link in Parties &amp; map</span></div>`:''):''}</div>`; })()}`:''}
       </div>
       <div class="drop" data-lane="${l.id}">
         ${l.stops.length?l.stops.map((s,i)=>partyCard(s.party,l.id,i,l.stops.length)).join('')
@@ -3946,6 +3953,8 @@ function wireLaneControls(){
     }
     await save();renderPlan();renderOut();
     if(msg) flash(msg);});
+  bays.querySelectorAll('[data-lnstog]').forEach(el=>el.onclick=()=>{
+    const id=el.dataset.lnstog; laneSpotOpen.has(id)?laneSpotOpen.delete(id):laneSpotOpen.add(id); renderPlan();});
   bays.querySelectorAll('[data-lxtog]').forEach(el=>el.onclick=()=>{
     const id=el.dataset.lxtog; laneExclOpen.has(id)?laneExclOpen.delete(id):laneExclOpen.add(id); renderPlan();});
   bays.querySelectorAll('[data-lx]').forEach(el=>el.onclick=async()=>{
@@ -4176,7 +4185,10 @@ function paintOut(){
         const note=noteFor(o.ids);
         rows+=`<tr><td></td><td${short?' style="color:var(--alert);font-weight:700"':''}>
             <span class="itemname">${esc(o.item)}</span><span class="itemnote">${note&&withTag(o.item,note)!==o.item?` (${esc(cleanNote(note))})`:''}</span>
-            <button class="tiny ghost noprint" data-editnote="${esc(nk)}" title="Add a bracketed note, e.g. (already billed)" style="margin-left:6px;padding:0 6px">✎</button>
+            <button class="tiny ghost noprint" data-editnote="${esc(nk)}" title="Add a bracketed note, e.g. (already billed)" style="margin-left:6px;padding:0 6px">✎</button>${(()=>{
+              // v4.5.8: the line's note from the order (column G, e.g. "Kolenchery Delivery") - on screen only, to copy, or ( ) puts it in the bracket
+              const rm=[...new Set(stopLines(s).filter(x=>o.ids.includes(x.id)).map(x=>str(x.remark)).filter(Boolean))].join('; ');
+              return rm&&cleanNote(note||'')!==rm?` <span class="fremark noprint" title="Note on this order line (column G) - select to copy">${esc(rm)}</span><button class="tiny ghost noprint" data-usermk="${esc(nk)}" data-rm="${esc(rm)}" title="Put this note in the bracket after the item: (${esc(rm)})" style="padding:0 6px">( )</button>`:''; })()}
           </td><td class="n">${o.edited?`<span style="color:#b45309;font-weight:800">${esc(o.qty)}</span><span class="noprint hint" style="font-size:10.5px"> was ${esc(o.origQty)}</span>`:`<span${qtyStyleAttr(o)}>${esc(o.qty)}</span>`}</td><td class="n">${esc(o.unit)}</td><td class="n">${esc(o.weight)}</td></tr>`;
       });
       if(i<stops.length-1) rows+=`<tr class="gap"><td colspan="5"></td></tr>`;
@@ -4199,6 +4211,7 @@ function paintOut(){
   $('#outBody').querySelectorAll('[data-title]').forEach(el=>el.onchange=async()=>{
     const l=S.plan.lanes.find(x=>x.id===el.dataset.title); if(l)l.title=el.value.trim();
     await save();});
+  $('#outBody').querySelectorAll('[data-usermk]').forEach(b=>b.onclick=async()=>{ S.finalNotes[b.dataset.usermk]=b.dataset.rm; await save(); renderOut(); });
   $('#outBody').querySelectorAll('[data-editnote]').forEach(b=>b.onclick=()=>{
     const nk=b.dataset.editnote;
     const td=b.closest('td');

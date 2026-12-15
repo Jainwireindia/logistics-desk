@@ -388,3 +388,9 @@ Evidence: Paul's sync report 07-10 (polls "same" 4–11 s, pushes 10–27 s, 4 o
 
 ## v4.5.6 (15-12-2026) — no-spot parties named
 - Lane: after `.lbtns`, `laneMapRoute(l)` → `.lnospot.bad` (missing: no `partyLocation`) and `.lnospot` (approx: no `pinOf`) with `pnameText` names. Card header (vehicle cards only): `.tag.nospot` "NO MAP SPOT" (has a place) / "NO PLACE". Night colours added.
+
+## v4.5.7 (15-12-2026) — no-spot list folds
+- `.lnsfold` with a `.lxtoggle[data-lnstog=laneId]` button; `laneSpotOpen` Set (not saved, like `laneExclOpen`); lines `.lnospot` only when open.
+
+## v4.5.8 (15-12-2026) — order note in Final plan
+- Final plan item row: remarks of the row's lines (`stopLines(s)` filtered by `o.ids`, unique, "; ") → `.fremark.noprint` (`user-select:all`) + `( )` button `data-usermk=noteKey data-rm` → `S.finalNotes[noteKey]=rm` (existing bracket note, synced, used by copy/Excel via `withTag`). Not shown when `cleanNote(note)===rm`.
