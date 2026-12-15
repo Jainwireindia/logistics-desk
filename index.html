@@ -363,6 +363,8 @@ th.n,td.n{text-align:right}
 .items{margin:5px 0 0;padding:5px 0 0;border-top:1px dotted var(--edge);
   font-size:11.5px;color:#33404f;display:flex;flex-direction:column;gap:2px}
 .items div{display:flex;gap:6px;align-items:baseline}
+.lnospot{font-size:12px;color:#8a4b00;background:#fff6e5;border-radius:5px;padding:4px 7px;margin-top:5px;line-height:1.35}.lnospot.bad{color:#a01818;background:#fdecec}.tag.nospot{background:#fff1d6;color:#8a4b00;border-color:#f1d29a}
+.pc .items .ibatch{display:block;font-size:11px;font-weight:700;color:#5b6470;background:#f1f3f5;border-radius:4px;padding:1px 6px;margin:5px 0 2px}.pc .items .ibatch:first-child{margin-top:0}.pc .items .ibatch.old{color:#8a4b00;background:#fff1d6}
 .items span{color:var(--mute);flex:0 0 auto}
 .items span.tag{color:#fff;font-size:9px;padding:0 4px}
 .multibatch,.items span.multibatch{color:#1d4ed8;font-weight:800;cursor:help}
@@ -768,6 +770,8 @@ html[data-theme="night"] .pc{background:var(--panel)}
 html[data-theme="night"] .pc .drag:hover{color:var(--head-ink)}
 html[data-theme="night"] .seqin{color:var(--head-ink)}
 html[data-theme="night"] .items{color:#bdc6d1}
+html[data-theme="night"] .lnospot{background:#3d3214;color:#f7de97}html[data-theme="night"] .lnospot.bad{background:#4a1d1d;color:#f3b0b0}html[data-theme="night"] .tag.nospot{background:#3d3214;color:#f7de97;border-color:#6b5520}
+html[data-theme="night"] .pc .items .ibatch{background:#2a3038;color:#aeb7c2}html[data-theme="night"] .pc .items .ibatch.old{background:#3d3214;color:#f7de97}
 html[data-theme="night"] .multibatch,html[data-theme="night"] .items span.multibatch{color:#a3b6eb}
 html[data-theme="night"] .items span.qed{color:#f2c19c}
 html[data-theme="night"] td{border-bottom:1px solid #45515e}
@@ -1687,7 +1691,7 @@ const store={
 };
 
 /* ---------- constants ---------- */
-const APP_VERSION='4.5.4', APP_BUILD='09-12-2026';
+const APP_VERSION='4.5.6', APP_BUILD='15-12-2026';
 /* Nothing is built in: routes, sheet tabs and vehicle types are all entered in Master Data.
    The lists below are used ONLY to carry over data saved by the old Loading Plan Builder, which
    had these built in - a restored old backup keeps working exactly as before. */
@@ -2602,6 +2606,19 @@ function daysOld(str){
   const d=parseDate(str); if(!d) return null;
   const t=new Date(); t.setHours(0,0,0,0); d.setHours(0,0,0,0);
   return Math.round((t-d)/86400000);
+}
+/* v4.5.5: a card holding lines from more than one order batch (an old one still pending + a new one) shows them
+   in groups, oldest first, each with its date, age, order number and - when the batches are filed under different
+   tabs - the tab. One batch: no group line (date and order number sit in the card header). */
+function cardBatches(its){
+  const m=new Map(); its.forEach(o=>{ const k=str(o.date)+'|'+str(o.tab); if(!m.has(k)) m.set(k,[]); m.get(k).push(o); });
+  const gs=[...m.values()].sort((a,b)=>(parseDMY(a[0].date)||0)-(parseDMY(b[0].date)||0));
+  if(gs.length<2) return [{its}];
+  const tabs=new Set(gs.map(g=>str(g[0].tab)));
+  return gs.map(g=>{ const d=str(g[0].date), age=daysOld(d), nos=[...new Set(g.map(o=>ordNoOf(o.party,o.addedOn)).filter(Boolean))];
+    const bits=[d?d.split('-').slice(0,2).join('-'):'no date', age!=null?(age===0?'today':age===1?'1 day':age+' days'):'', nos.length?'#'+nos.join(', #'):'', tabs.size>1?str(g[0].tab):''].filter(Boolean);
+    return {its:g, old:age!=null&&age>=7, head:esc(bits.join(' · ')),
+      title:`Order of ${d||'no date'}${nos.length?' (order #'+nos.join(', #')+')':''}${str(g[0].tab)?' under '+g[0].tab:''} - ${g.length} line${g.length>1?'s':''}`}; });
 }
 function partyAge(p){
   const a=itemsOf(p).map(o=>daysOld(o.date)).filter(v=>v!=null);
@@ -3674,8 +3691,8 @@ function partyCard(p,laneId,idx,total){
           ${holdTag(its)}
           ${dueTagFor(its)}
           ${age!=null&&age>=2?` <span class="tag age">${age}D</span>`:''}
-          ${cardDate?` <span class="carddate" title="Oldest order date on this card: ${esc(cardDate)}">${esc(cardDate.split('-').slice(0,2).join('-'))}</span>`:''}
-          ${inLogTag(p)}</div>
+          ${cardDate?` <span class="carddate" title="Oldest order date on this card: ${esc(cardDate)}">${esc(cardDate.split('-').slice(0,2).join('-'))}</span>`:''}${cardBatches(its).length===1?ordNosHtml(p,its):''}
+          ${inLogTag(p)}${!inPool&&!pinOf(p)?` <span class="tag nospot" title="No exact map spot saved - Map route searches its place name. Add the shop's map link in Parties &amp; map.">${partyLocation(p)?'NO MAP SPOT':'NO PLACE'}</span>`:''}</div>
         <div class="pplace">${w?num(w)+' kg':''}${rts.length?' · '+esc(rts.join(', ')):' · <b style="color:var(--alert)">no route</b>'}</div>
         ${elsewhere>0?`<div class="pplace" style="color:#a5670a">${elsewhere} more item${elsewhere>1?'s':''} of this party ${inPool?'already on a vehicle':'not on this vehicle'}</div>`:''}
         ${placeLine(p)?`<div class="pplace">${esc(placeLine(p))} · <a href="${mapsUrl(p)}" target="_blank" rel="noopener" title="Look up on Google Maps">map</a></div>`:''}
@@ -3684,7 +3701,7 @@ function partyCard(p,laneId,idx,total){
           return xl.length?`<div class="pplace" style="color:var(--alert)">excluded from ${esc(xl.map(l=>l.name+' (not '+laneXRoutes(l).filter(r=>(S.parties[p]?.routes||[]).includes(r)).join(', ')+')').join('; '))}</div>`:''; })():''}
       </div>
     </div>
-    <div class="items">${mergedItems(its).map(o=>{
+    <div class="items">${cardBatches(its).map(g=>(g.head?`<div class="ibatch${g.old?' old':''}" title="${esc(g.title)}">${g.head}</div>`:'')+mergedItems(g.its).map(o=>{
       const short=isItemShort(o.item);
       const dupl=o.ids.some(isDupLine);
       const canEdit=!inPool&&o.qty&&o.ids.every(id=>{ const x=S.orders.find(y=>y.id===id); return x&&!isNaN(parseNum(x.qty)); })
@@ -3696,7 +3713,7 @@ function partyCard(p,laneId,idx,total){
         : ` <span${qtyStyleAttr(o)}>×${esc(o.qty)}</span>`):'';
       return `<div><span>›</span><span${short?' style="color:var(--alert);font-weight:700"':''}>${esc(o.item)}</span>${qtyHtml}${remHtml({remark:[...new Set(o.ids.map(id=>str((S.orders.find(y=>y.id===id)||{}).remark)).filter(Boolean))].join(' / ')})}${dupl?' <span class="tag" title="Includes a duplicate order line - the qty shown counts it twice">DUP</span>':multiBatch(o)?` <span class="tag multi" title="${esc(batchBreakdown(o))}">${o.ids.length} ORDERS</span>`:''}${
         inPool?'':`<button class="xitem" data-xitem="${o.ids.join(',')}" title="Take this item off the vehicle — it goes back to Not placed yet">×</button>`}</div>`;
-    }).join('')}</div>
+    }).join('')).join('')}</div>
     <div class="pctl">
       ${inPool
         ? (selOn?'':S.plan.lanes.map(l=>`<button class="tiny" data-sendto="${l.id}" data-sp="${esc(p)}">→ ${esc(l.name)}</button>`).join(''))
@@ -3798,7 +3815,10 @@ function paintPlan(){
           <button class="tiny ghost" data-lclear="${l.id}" ${l.stops.length?'':'disabled'}>Clear vehicle</button>
         </div>
         ${l.stops.length?`<div class="lbtns"><button class="tiny" data-lmap="${l.id}" title="Open the stops in delivery order in Google Maps (by car)">🗺 Map route${(()=>{ const r=laneMapRoute(l), m=r.missing.length, a=r.approx.length; return m?` <span style="color:var(--alert)">(${m} without place)</span>`:a?` <span style="color:#a5670a" title="Found by place name, not an exact spot: ${esc(r.approx.map(pnameText).join(', '))}">(${a} no exact spot)</span>`:''; })()}</button>
-          <button class="tiny ghost" data-lroute="${l.id}" title="Paste a Google Maps route link from Chrome to use its stop order and spots">📋 Route from Maps</button></div>`:''}
+          <button class="tiny ghost" data-lroute="${l.id}" title="Paste a Google Maps route link from Chrome to use its stop order and spots">📋 Route from Maps</button></div>${(()=>{
+            // v4.5.6: name the parties with no exact spot / no place (was only in a hover title, invisible on a phone)
+            const r=laneMapRoute(l); return (r.missing.length?`<div class="lnospot bad">No place for the map: ${esc(r.missing.map(pnameText).join(', '))}</div>`:'')
+              +(r.approx.length?`<div class="lnospot">No exact map spot (found by place name): ${esc(r.approx.map(pnameText).join(', '))} <span class="hint">- add their map link in Parties &amp; map</span></div>`:''); })()}`:''}
       </div>
       <div class="drop" data-lane="${l.id}">
         ${l.stops.length?l.stops.map((s,i)=>partyCard(s.party,l.id,i,l.stops.length)).join('')

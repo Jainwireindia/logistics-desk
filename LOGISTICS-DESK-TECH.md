@@ -382,3 +382,9 @@ Evidence: Paul's sync report 07-10 (polls "same" 4–11 s, pushes 10–27 s, 4 o
 
 ## v4.5.4 (09-12-2026) — Req delivery on Orders cards
 - Orders card `.oact`: `<button class="oreq" data-oreq="party">Req delivery – <otherCo().name></button>` (only when `otherCo()`); handler in the Orders binder → `openReqForm([party])`. Same request as 4.2 (all waiting lines of the party: `unplacedItems(p)` not held). Test `t_v454.js` (two sheets in `gas_mock`).
+
+## v4.5.5 (15-12-2026) — Build plan cards grouped by batch
+- `cardBatches(its)`: groups a card's lines by `date|tab`, oldest first (`parseDMY`); one group → `[{its}]` (no head). Each group: `head` "dd-mm · n days · #orderNo [· TAB when tabs differ]", `old` when ≥7 days. Card renderer: `cardBatches(its).map(g=> .ibatch head + mergedItems(g.its)...)` (so same items of two batches are no longer merged into one row on the card - each batch keeps its own qty). Header gets `ordNosHtml` when one batch. CSS `.pc .items .ibatch(.old)` + night colours.
+
+## v4.5.6 (15-12-2026) — no-spot parties named
+- Lane: after `.lbtns`, `laneMapRoute(l)` → `.lnospot.bad` (missing: no `partyLocation`) and `.lnospot` (approx: no `pinOf`) with `pnameText` names. Card header (vehicle cards only): `.tag.nospot` "NO MAP SPOT" (has a place) / "NO PLACE". Night colours added.
