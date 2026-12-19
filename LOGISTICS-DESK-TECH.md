@@ -394,3 +394,7 @@ Evidence: Paul's sync report 07-10 (polls "same" 4–11 s, pushes 10–27 s, 4 o
 
 ## v4.5.8 (15-12-2026) — order note in Final plan
 - Final plan item row: remarks of the row's lines (`stopLines(s)` filtered by `o.ids`, unique, "; ") → `.fremark.noprint` (`user-select:all`) + `( )` button `data-usermk=noteKey data-rm` → `S.finalNotes[noteKey]=rm` (existing bracket note, synced, used by copy/Excel via `withTag`). Not shown when `cleanNote(note)===rm`.
+
+## v4.5.9 (16-12-2026) — wire tonnage and no-weight flag on vehicles
+- `isWireItem(item)`: word wire(s)/nail(s), not mesh / netting / net / fenc / chain link / weld. `laneWireKg(l)` sums `wtNum(o.weight)` of `stopLines` (load-adjusted). `tonText(kg)`: ≥1000 → "1.15 t", else kg. Shown in `.sheetinfo` (now also when there are no 12 ft sheets) as `.wireinfo`; over-limit sheet warning unchanged.
+- `laneNoWeight(l)`: stop lines with no weight (`!(wtNum(weight)>0)`) and a qty → `.nowt` yellow tag in `.lanemeta`, title lists party: item ×qty.

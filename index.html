@@ -326,6 +326,7 @@ th.n,td.n{text-align:right}
 .pill.xon{background:#fdeeee;border-color:var(--alert);color:var(--alert);text-decoration:line-through;font-weight:600}
 .lxwrap{margin-top:5px;font-size:11px}
 .lnsfold{margin-top:6px}.lnsfold .lxtoggle{color:#a5670a}.lnsfold .lxtoggle.bad{color:var(--alert)}
+.nowt{background:#fff3b0;color:#6b4e00;font-weight:700;border-radius:4px;padding:0 5px;white-space:nowrap}.wireinfo{color:var(--ink,#1f2937);font-weight:600}
 .lxtoggle{border:none;background:transparent;padding:0;font-size:11px;color:var(--mute);font-weight:600;cursor:pointer}
 .lxtoggle:hover{color:var(--ink)}
 .lxsum{color:var(--alert);font-weight:600;margin-left:4px}
@@ -772,6 +773,7 @@ html[data-theme="night"] .pc{background:var(--panel)}
 html[data-theme="night"] .pc .drag:hover{color:var(--head-ink)}
 html[data-theme="night"] .seqin{color:var(--head-ink)}
 html[data-theme="night"] .items{color:#bdc6d1}
+html[data-theme="night"] .nowt{background:#4a3f10;color:#ffe58a}html[data-theme="night"] .wireinfo{color:#dfe6ee}
 html[data-theme="night"] .fremark{background:#3d3214;color:#f7de97;border-color:#6b5520}
 html[data-theme="night"] .lnospot{background:#3d3214;color:#f7de97}html[data-theme="night"] .lnospot.bad{background:#4a1d1d;color:#f3b0b0}html[data-theme="night"] .tag.nospot{background:#3d3214;color:#f7de97;border-color:#6b5520}
 html[data-theme="night"] .pc .items .ibatch{background:#2a3038;color:#aeb7c2}html[data-theme="night"] .pc .items .ibatch.old{background:#3d3214;color:#f7de97}
@@ -1694,7 +1696,7 @@ const store={
 };
 
 /* ---------- constants ---------- */
-const APP_VERSION='4.5.8', APP_BUILD='15-12-2026';
+const APP_VERSION='4.5.9', APP_BUILD='16-12-2026';
 /* Nothing is built in: routes, sheet tabs and vehicle types are all entered in Master Data.
    The lists below are used ONLY to carry over data saved by the old Loading Plan Builder, which
    had these built in - a restored old backup keeps working exactly as before. */
@@ -2127,6 +2129,12 @@ function isSheet12(item){
     const p=tok.split(/[x×]/i).map(x=>x.replace(/mm/i,'').trim());
     return p.length>=4&&p[p.length-2]==='12'&&/^\d+(\.\d+)?$/.test(p[p.length-1]); });
 }
+/* v4.5.9: wire & nails on a vehicle (MS wire, GI wire, binding / barbed wire, nails) in kg - not mesh, netting,
+   fencing or chain link, which also carry "wire" in some names - and the lines with no weight (the kg total is short) */
+function isWireItem(item){ const t=String(item||'').toLowerCase(); return /\b(wire|wires|nail|nails)\b/.test(t)&&!/mesh|netting|\bnet\b|fenc|chain\s*link|weld/.test(t); }
+function laneWireKg(l){ return l.stops.reduce((a,st)=>a+stopLines(st).filter(o=>isWireItem(o.item)).reduce((b,o)=>b+(wtNum(o.weight)||0),0),0); }
+function laneNoWeight(l){ const out=[]; l.stops.forEach(st=>stopLines(st).forEach(o=>{ if(!(wtNum(o.weight)>0)&&(parseNum(o.qty)>0||!isNaN(parseNum(o.qty)))) out.push(o); })); return out; }
+function tonText(kg){ return kg>=1000?(Math.round(kg/10)/100).toLocaleString('en-IN')+' t':num(Math.round(kg))+' kg'; }
 function laneSheets(l){ return l.stops.reduce((a,st)=>a+stopLines(st).filter(o=>isSheet12(o.item)).reduce((b,o)=>b+(parseNum(o.qty)||0),0),0); }
 function sheetCapGuess(name){ const n=String(name||'');
   return /benz|bharat|\b1[0-9](\.\d)?\s*t/i.test(n)?350:/eicher|6\.5/i.test(n)?300:/jayo/i.test(n)?250:/electric/i.test(n)?200:0; }
@@ -3808,11 +3816,12 @@ function paintPlan(){
         </div>
         ${rts.length?'':'<div class="lwarn">Pick this vehicle\'s routes above</div>'}
         ${dupHere?`<div class="lwarn bad">${dupHere} party also on another vehicle</div>`:''}
-        ${(()=>{ const n=laneSheets(l), cap=laneSheetCap(l); if(!n) return '';
-          return n>cap&&cap?`<div class="lwarn bad sheetwarn">${num(n)} sheets (12 ft) — over the ${num(cap)} limit for this vehicle by ${num(n-cap)}</div>`
-            :`<div class="hint sheetinfo" style="font-size:11.5px;margin:2px 0">${num(n)} sheets (12 ft)${cap?` of ${num(cap)} max`:''}</div>`; })()}
+        ${(()=>{ const n=laneSheets(l), cap=laneSheetCap(l), wk=laneWireKg(l); if(!n&&!wk) return '';
+          const wire=wk?`<span class="wireinfo" title="MS wire, GI wire, binding / barbed wire and nails on this vehicle: ${num(Math.round(wk))} kg">Wire &amp; nails ${tonText(wk)}</span>`:'';
+          return (n>cap&&cap?`<div class="lwarn bad sheetwarn">${num(n)} sheets (12 ft) — over the ${num(cap)} limit for this vehicle by ${num(n-cap)}</div>`:'')
+            +`<div class="hint sheetinfo" style="font-size:11.5px;margin:2px 0">${n&&!(n>cap&&cap)?`${num(n)} sheets (12 ft)${cap?` of ${num(cap)} max`:''}`:''}${n&&!(n>cap&&cap)&&wk?' · ':''}${wire}</div>`; })()}
         <div class="cap"><i class="${w>l.cap?'over':''}" style="width:${pct}%"></i></div>
-        <div class="lanemeta"><span>${l.stops.length} stops · ${num(w)} kg</span>
+        <div class="lanemeta"><span>${l.stops.length} stops · ${num(w)} kg${(()=>{ const nw=laneNoWeight(l); return nw.length?` <span class="nowt" title="No weight given - not in the kg total: ${esc(nw.map(o=>pnameText(o.party)+': '+o.item+' ×'+o.qty).join(' | '))}">· ${nw.length} item${nw.length>1?'s':''} no weight</span>`:''; })()}</span>
           <span>${w>l.cap?'over by '+num(w-l.cap):num(l.cap-w)+' kg free'}</span></div>
         <div class="lbtns">
           <button class="tiny primary" data-lpull="${l.id}" ${avail&&rts.length?'':'disabled'}>Pull ${avail} waiting</button>
