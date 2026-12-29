@@ -398,3 +398,11 @@ Evidence: Paul's sync report 07-10 (polls "same" 4–11 s, pushes 10–27 s, 4 o
 ## v4.5.9 (16-12-2026) — wire tonnage and no-weight flag on vehicles
 - `isWireItem(item)`: word wire(s)/nail(s), not mesh / netting / net / fenc / chain link / weld. `laneWireKg(l)` sums `wtNum(o.weight)` of `stopLines` (load-adjusted). `tonText(kg)`: ≥1000 → "1.15 t", else kg. Shown in `.sheetinfo` (now also when there are no 12 ft sheets) as `.wireinfo`; over-limit sheet warning unchanged.
 - `laneNoWeight(l)`: stop lines with no weight (`!(wtNum(weight)>0)`) and a qty → `.nowt` yellow tag in `.lanemeta`, title lists party: item ×qty.
+
+## v4.6.0 (29-12-2026) — F1 Help pane (help.js 1.0.0)
+- `help.js` (repo root, CRLF, loaded `defer` at the end of body). IIFE, exposes `window.LDHelp = {open(id), close, isOpen, version, topics}`. Builds `#hpPane` (aside, role dialog) + `#hpCss` on first open; `.open` = display:flex, else display:none.
+- Topics: `{id, group (Start/Daily/Logistics/Reports/Master), title, line, views:[data-v…], body}`; body written with `steps([])`, `list([])`, `tip()`, `warn()`, `k()`, `dl([[term,meaning]])`, `go(id,text)` (→ `data-help`, rewritten to `data-hp-topic` inside the pane).
+- Keys: window keydown capture — F1 toggles (preventDefault stops Chrome help), Esc closes only when open (stopPropagation so the page's own Esc does not act). Document click: `[data-help]` opens that topic, `[data-help-open]` opens the context topic.
+- index.html: `#helpBtn.ubtn.helpbtn[data-help-open]` before `#saveBadge` (hidden ≤1100 px - the header had no room); `nav .mhelp[data-help-open]` above `#appVer`; `HELP_TOPIC` view→topic, `window.HELP_VIEW=()=>currentView`, `window.HELP_CONTEXT` (login gate visible → 'login'). `.hlink` Help links replace 20 long `.hint` texts (ids, buttons and data-goto links inside them kept).
+- sw.js: CACHE logistics-desk-v3, './help.js' in EXTRA.
+- Test `t_help.js` (F1/Esc on all 15 screens, ? button, menu entry, page links, search, Enter, back/forward, phone width, Night theme, login context, link integrity, no console errors).

@@ -60,6 +60,10 @@ header{background:var(--green);border-bottom:2px solid var(--green-dk);position:
 .ubtn{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;padding:4px 7px;line-height:0}
 .ubtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .ubtn:hover:not(:disabled){background:#fff;color:var(--green-dk)}
+.helpbtn{line-height:1;font-weight:800;font-size:15px;padding:3px 9px;border-radius:50%;margin-right:2px}
+nav .mhelp{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:7px 12px;cursor:pointer;opacity:.9}
+nav .mhelp small{font-size:10px;opacity:.7;margin-left:4px}
+.hlink{font-size:12px;font-weight:600;margin-left:4px;white-space:nowrap}
 .ubtn:disabled{opacity:.35;cursor:default}
 .logibtn{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;background:var(--amber);color:#211500;border:1px solid var(--amber);font-weight:700;padding:4px 10px;font-size:13px}
 .logibtn svg{width:18px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
@@ -872,6 +876,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
   .rltbl tr{padding:8px 0;border-bottom:1px solid var(--line,#e5e7eb)} .rltbl td{border:0;padding:2px 0} .rltbl td.num{font-weight:700}
   .rltbl td.num::before{content:'Stop '} .rlpick{max-width:100%} .rlcard{padding:12px} }
 @media (max-width:640px){ .ritems{grid-template-columns:1fr 1fr;gap:2px 12px;max-width:calc(100vw - 70px)} .rtrip .ri{padding-left:4px} .rtrip .rh{max-width:calc(100vw - 60px)} }
+@media (max-width:1100px){ #helpBtn{display:none} } /* v4.6.0: narrow screens use Help in the side menu (always in the PC icon strip) */
 </style>
 </head>
 <body>
@@ -902,6 +907,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
         <button id="undoBtn" class="ubtn" disabled aria-label="Undo"><svg viewBox="0 0 16 16"><path d="M5.5 3.5L2.5 6.5l3 3"/><path d="M2.8 6.5h6.7a4 4 0 0 1 0 8H7"/></svg></button>
         <button id="redoBtn" class="ubtn" disabled aria-label="Redo"><svg viewBox="0 0 16 16"><path d="M10.5 3.5l3 3-3 3"/><path d="M13.2 6.5H6.5a4 4 0 0 0 0 8H9"/></svg></button>
       </span>
+      <button id="helpBtn" class="ubtn helpbtn" data-help-open title="Help (F1) — what this screen means and what to do" aria-label="Help">?</button>
       <button id="saveBadge" class="savebadge clean" title="Saves on its own a moment after each edit — tap to save right now">All saved</button>
       <span id="syncBadge" class="savebadge" style="display:none"></span>
     </div>
@@ -932,6 +938,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
       <button data-v="uploads" title="Upload log"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4 13.5v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></span><span class="ml">Upload log</span></button>
       <button data-v="admin" title="Admin"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3"/></svg></span><span class="ml">Admin 🔒</span></button>
     </div>
+    <button class="mhelp" data-help-open title="Help (F1)"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8"/><circle cx="12" cy="17.2" r=".9"/></svg></span><span class="ml">Help <small>F1</small></span></button>
     <div class="mver" id="appVer"></div>
   </nav>
 </header>
@@ -1038,11 +1045,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 <section class="view" id="v-routes">
   <div class="card" id="syncCard" style="border-color:#0d6e6e">
     <h2 style="color:#0d6e6e">Google Sheet sync</h2>
-    <p class="hint" style="margin-top:0;margin-bottom:10px">
-      Connect this device to your Logistics Desk Google Sheet. Orders, masters, the plan and the log are
-      saved there, so your phone and PC show the same data. You can also type orders straight into the
-      sheet's order tabs, in the same layout as PENDING ORDERS. The URL and key are saved only on this device.
-    </p>
+    <p class="hint" style="margin-top:0;margin-bottom:10px">Connect this device to the company's Google Sheet so every device shows the same data. <a href="#" class="hlink" data-help="setup-sync">Help</a></p>
     <div class="row">
       <div><label>Web app URL</label><input id="syncUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div>
       <div style="flex:0 0 240px"><label>Secret key <span style="text-transform:none;letter-spacing:0">(only before people are added)</span></label><input id="syncKey" type="password" autocomplete="off" placeholder="not needed once logins exist"></div>
@@ -1076,10 +1079,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 
   <div class="card">
     <h2>Backup</h2>
-    <p class="hint" style="margin-top:0;margin-bottom:10px">
-      A copy of everything in this tool as one file — orders, parties, the plan, the log and all the setup.
-      With the Google Sheet connected this is only for emergencies. Restoring a backup is in <a href="#" data-goto="admin">Admin</a>.
-    </p>
+    <p class="hint" style="margin-top:0;margin-bottom:10px">One file with everything — only for emergencies; restoring is in <a href="#" data-goto="admin">Admin</a>. <a href="#" class="hlink" data-help="setup-sync">Help</a></p>
     <div class="row">
       <div style="flex:0 0 auto"><button class="primary" id="backupExport">Download full backup</button></div>
     </div>
@@ -1144,11 +1144,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 
   <div class="card">
     <h2>Route combinations</h2>
-    <p class="hint" style="margin-top:0">
-      The corridor combos you actually send a vehicle out on — e.g. Ptta + Ktm + Idukki. Each one
-      shows up on the Dashboard as a possible plan with its total weight, so you can see at a glance
-      which combination has enough on hand to be worth loading.
-    </p>
+    <p class="hint" style="margin-top:0">The route groups you send a vehicle on — each shows on the Dashboard as a possible plan. <a href="#" class="hlink" data-help="setup-lists">Help</a></p>
     <div class="row">
       <div><label>Combination name (optional)</label><input id="newComboName" placeholder="e.g. East run"></div>
       <div style="flex:0 0 auto"><button class="primary" id="addCombo">Add combination</button></div>
@@ -1160,8 +1156,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 
   <div class="card" id="msgCard">
     <h2>Party messages</h2>
-    <p class="hint" style="margin-top:0;margin-bottom:8px">Wording of the WhatsApp messages to parties, one per language (each party's language is set on its card in Confirm orders, or in Parties &amp; map).
-      Blanks filled in for you: <span class="mono">{party} {orderNo} {date} {items} {company}</span>; Dispatched also {vehicle} {driver} {driverPhone} {pending} (items not on this vehicle); Delayed {reason} {newDate}; Cancelled {reason}. Saved in the sheet for every device.</p>
+    <p class="hint" style="margin-top:0;margin-bottom:8px">WhatsApp wording per message kind and language; blanks like {party} are filled in for you. <a href="#" class="hlink" data-help="setup-messages">Help</a></p>
     <div class="row" style="align-items:flex-end">
       <div style="flex:0 0 auto"><label>Message</label><select id="tplKind" style="width:auto"><option value="confirm">Order confirmed</option><option value="update">Order changed (update)</option><option value="dispatch">Dispatched</option><option value="delay">Delayed (hold)</option><option value="cancel">Cancelled</option></select></div>
       <div style="flex:0 0 auto"><label>Language</label><select id="tplLang" style="width:auto"><option value="en">English</option><option value="ml">Malayalam</option></select></div>
@@ -1186,7 +1181,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 <section class="view" id="v-parties">
   <div class="card">
     <h2>Google Maps route</h2>
-    <p class="hint" style="margin-top:0;margin-bottom:10px">Used by the <b>Map route</b> button on each vehicle (always by car). Each stop goes to the party's <b>exact map spot</b> when one is saved; otherwise it is found by place + pincode + the district of its route.</p>
+    <p class="hint" style="margin-top:0;margin-bottom:10px">Map route goes to each shop's exact spot, or finds it by place + pincode + district. <a href="#" class="hlink" data-help="maps">Help</a></p>
     <div class="row">
       <div><label>Start from (godown address)</label><input id="mapStart" placeholder="e.g. Angamaly South, Angamaly, Kerala"></div>
       <div style="flex:0 0 220px"><label>Add to every place</label><input id="mapRegion" placeholder="e.g. Kerala"></div>
@@ -1195,7 +1190,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
       <input type="checkbox" id="mapReturn" style="width:auto"> End the route back at the start
     </label>
     <div style="margin-top:12px"><label>District of each route</label>
-      <p class="hint" style="margin:0 0 6px">Added to a place with no exact spot, so Google picks the right one of two places with the same name (Kallara in Kottayam or in Trivandrum). E.g. Tvm → Thiruvananthapuram. Leave it empty for a route that runs through several districts.</p>
+      <p class="hint" style="margin:0 0 6px">Helps Google pick the right town when two have the same name (Tvm → Thiruvananthapuram). <a href="#" class="hlink" data-help="parties">Help</a></p>
       <div id="distList" class="distgrid"></div></div>
   </div>
 
@@ -1219,9 +1214,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 
   <div class="card" id="spotCard">
     <h2>Exact spots from map links <span class="hint" style="font-weight:400">(Map spot finder)</span></h2>
-    <p class="hint" style="margin-top:0">A short <b>maps.app.goo.gl</b> link has no coordinates in it, so this tool can't read it. The separate
-      <b>Map spot finder</b> sheet can: copy the links here, paste them into the finder, press <b>Find spots</b>, then copy its rows back here.
-      Nothing is saved until you press <b>Save the ticked spots</b>. The finder never touches the Logistics sheet, so syncing is not affected.</p>
+    <p class="hint" style="margin-top:0">Short map links can't be read here — use the Map spot finder sheet, then Save the ticked spots. <a href="#" class="hlink" data-help="spots">Help</a></p>
     <div class="spotq">
       <div class="row" style="align-items:center;gap:8px">
         <div style="flex:0 0 auto"><button class="primary" id="spotQStart">Find exact spots one by one</button></div>
@@ -1256,19 +1249,13 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
   <div id="adminBody" hidden>
   <div class="card" style="border-color:var(--alert)">
     <h2 style="color:var(--alert)">Clear data</h2>
-    <p class="hint" style="margin-top:0;margin-bottom:6px">
-      Clear one kind of data at a time. Each one asks you to confirm, and nothing else is touched.
-      Undo (↶ at the top) brings it back straight after; download a backup first if you might want it later.
-      <button class="tiny" id="clrBackup" style="margin-left:6px">Download backup now</button>
-    </p>
+    <p class="hint" style="margin-top:0;margin-bottom:6px">Clears one kind of data; ↶ undoes it straight after — download a backup first. <a href="#" class="hlink" data-help="admin">Help</a> <button class="tiny" id="clrBackup" style="margin-left:6px">Download backup now</button></p>
     <div id="clearList"></div>
   </div>
 
   <div class="card">
     <h2>Possible duplicate parties</h2>
-    <p class="hint" style="margin-top:0;margin-bottom:8px">Finds names that look like the same party: extra spaces or dots, &amp; / AND, or one or two letters different
-      (SUNIDAS STEELS / SUNIDHAS STEELS). Pick the right name to merge the other into it - orders, plans, Plan log, routes, map spot, contact number
-      and note all come along. <b>Not the same</b> hides a pair for good (on every device).</p>
+    <p class="hint" style="margin-top:0;margin-bottom:8px">Finds parties saved under two spellings and merges them into the right name. <a href="#" class="hlink" data-help="admin">Help</a></p>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><button class="primary" id="dupFind">Check for duplicates</button><span class="hint" id="dupSum" style="margin:0"></span>
       <button class="tiny ghost" id="dupShowHidden" hidden></button></div>
     <div id="dupList"></div>
@@ -1276,9 +1263,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 
   <div class="card">
     <h2>People (logins)</h2>
-    <p class="hint" style="margin-top:0;margin-bottom:8px">Everyone who may open the tool gets a name and PIN. One login works for both companies; people added here are saved in both sheets
-      (the other company must be connected on this device). Every save in the sheet's ACCESS LOG shows who made it. Once the first person is added,
-      every device asks for a name and PIN. Adding a person again with the same name changes that person's PIN.</p>
+    <p class="hint" style="margin-top:0;margin-bottom:8px">A name and PIN for everyone; one login works for both companies. <a href="#" class="hlink" data-help="login">Help</a></p>
     <div id="peopleList"></div>
     <div class="row">
       <div><label>Name</label><input id="pplName" maxlength="24" autocomplete="off"></div>
@@ -1302,9 +1287,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 
   <div class="card">
     <h2>Sync clashes</h2>
-    <p class="hint" style="margin-top:0;margin-bottom:10px">When this device and another device (or the sheet) changed the <b>same field</b> of the same thing,
-      this device's value is kept and the other one is listed here, so nothing goes without a trace. Changes to different fields are all kept and are not listed.
-      Each clash is also noted in the sheet's ACCESS LOG tab (WHAT = CLASH). The value you need back is also in the other device's own copy, or in a restore point.</p>
+    <p class="hint" style="margin-top:0;margin-bottom:10px">The same field changed on two devices — what was kept and what was dropped. <a href="#" class="hlink" data-help="admin">Help</a></p>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
       <span><button class="tiny" id="clashCopy">Copy the list</button></span>
       <span><button class="tiny ghost" id="clashClear">Clear the list</button></span>
@@ -1314,15 +1297,13 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 
   <div class="card">
     <h2>Restore points</h2>
-    <p class="hint" style="margin-top:0;margin-bottom:10px">Each time this device takes in changes from the sheet, a copy of what it had just before is kept here (the last 12).
-      If something you entered went missing after a sync, download a copy to check it, or put it back — it is sent to the sheet on the next sync.</p>
+    <p class="hint" style="margin-top:0;margin-bottom:10px">The last 12 copies of this device from before sheet changes came in. <a href="#" class="hlink" data-help="admin">Help</a></p>
     <div id="rpList"></div>
   </div>
 
   <div class="card">
     <h2>Replace the sheet with this device</h2>
-    <p class="hint" style="margin-top:0;margin-bottom:10px">Only for repairs — e.g. when sync says the hidden _DATA tab is damaged.
-      Sends everything on this device to the sheet and overwrites what is there. A damaged _DATA is first kept in a hidden tab "_DATA damaged …".</p>
+    <p class="hint" style="margin-top:0;margin-bottom:10px">Only for repairs — overwrites the sheet with this device. Ask Paul first. <a href="#" class="hlink" data-help="admin">Help</a></p>
     <div class="row"><div style="flex:0 0 auto"><button id="forcePush">Replace the sheet with this device</button></div></div>
   </div>
 
@@ -1343,9 +1324,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 <section class="view" id="v-confirm">
   <div class="card">
     <h2>Confirm orders <span id="cfCount" class="mono"></span></h2>
-    <p class="hint" style="margin-top:0;margin-bottom:8px">Every order added from now on, one card per party per day. <b>Order Confirm</b> opens WhatsApp with the message ready —
-      you press send there. The card then fades with the time and who did it (the tool cannot see whether it was really sent; Undo puts it back).
-      Confirmed cards drop off after 7 days; the messages stay in Reports → Party history.</p>
+    <p class="hint" style="margin-top:0;margin-bottom:8px">One card per party per day: Order Confirm opens WhatsApp with the message ready. <a href="#" class="hlink" data-help="confirm">Help</a></p>
     <div id="cfTop" class="cftop"></div>
     <div class="row" style="align-items:flex-end">
       <div><label>Find party</label><input id="cfSearch" placeholder="Type to filter"></div>
@@ -1361,11 +1340,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 <section class="view" id="v-uploads">
   <div class="card">
     <h2>Upload log <span id="upCount" class="mono"></span></h2>
-    <p class="hint" style="margin-top:0;margin-bottom:10px">
-      Every paste you added, newest first and numbered in the order you added them. Open one to see each
-      line and where it is now: still on hand, on a vehicle, dispatched, delivered, or deleted.
-      Lines skipped as duplicates are listed too.
-    </p>
+    <p class="hint" style="margin-top:0;margin-bottom:10px">Every paste or send, newest first — open one to see where each line is now. <a href="#" class="hlink" data-help="uploads">Help</a></p>
     <div class="row">
       <div><label>Find party or item</label><input id="upSearch" placeholder="Type to filter"></div>
       <div style="flex:0 0 auto"><label>Tab</label><select id="upTab" style="width:auto"></select></div>
@@ -1373,14 +1348,11 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
       <div style="flex:0 0 auto"><label>&nbsp;</label><button class="ghost" id="upReset">Show all</button></div>
       <div style="flex:0 0 auto"><label>&nbsp;</label><button class="primary" id="upCopyAll">Copy all shown</button></div>
     </div>
-    <p class="hint">Copies in sheet layout: a <b>date | party</b> row, then a <b>blank | item | qty</b> row for each item.
-      "Copy all shown" goes oldest upload first and follows the search and filters above. Skipped duplicates are not included.</p>
+    <p class="hint">Copies in sheet layout (date | party row, then item rows), oldest first. <a href="#" class="hlink" data-help="uploads">Help</a></p>
   </div>
   <div class="card" id="missCard">
     <h2>Find missing orders</h2>
-    <p class="hint" style="margin-top:0">Lines that came in through this tool and are no longer in Orders, with no record anywhere:
-      not on a Plan log vehicle, not cancelled, and not deleted here in the tool. Usually rows deleted straight from the
-      Google Sheet. Only lines in the Upload log can be checked — a row typed into the sheet by hand and deleted again leaves nothing to find.</p>
+    <p class="hint" style="margin-top:0">Lines no longer in Orders with no record — usually rows deleted straight from the sheet. <a href="#" class="hlink" data-help="uploads">Help</a></p>
     <div class="row" style="align-items:flex-end">
       <div style="flex:0 0 auto"><label>Uploaded in</label><select id="missPeriod" style="width:auto">
         <option value="3">Last 3 days</option><option value="7" selected>Last 7 days</option><option value="14">Last 14 days</option>
@@ -1425,8 +1397,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
       <div style="flex:0 0 auto"><button class="ghost" onclick="window.print()">Print</button></div>
       <div style="flex:0 0 auto"><button class="primary" id="addLog">Add this plan to the log</button></div>
     </div>
-    <p class="hint" id="outNote">Listed in loading order — number 1 goes into the truck first and comes out last.
-      Place is shown here and on print for your reference; it is left out of Copy for Excel and the Excel file.</p>
+    <p class="hint" id="outNote">Loading order: number 1 goes into the truck first and comes out last. <a href="#" class="hlink" data-help="final">Help</a></p>
   </div>
   <div id="outBody"></div>
 </section>
@@ -1435,11 +1406,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 <section class="view" id="v-log">
   <div class="card">
     <h2>Plan log</h2>
-    <p class="hint" style="margin-top:0">
-      Each dispatch you log is kept here. Open one when the vehicle is back and set how much of each item
-      stayed on the truck — a whole party, or just the odd item's balance — then apply to update Orders in one go.
-      Nothing changes until you press Apply and confirm, and a resolved entry can be reopened to undo it.
-    </p>
+    <p class="hint" style="margin-top:0">When a vehicle is back, enter what stayed on the truck and press Apply delivery. <a href="#" class="hlink" data-help="log">Help</a></p>
     <div class="row sumrow" style="margin-bottom:10px;align-items:flex-end">
       <div style="flex:0 0 150px"><label>Day summary for</label><input id="sumDate" placeholder="dd-mm-yyyy"></div>
       <div style="flex:0 0 190px"><label>Send to (you / office)</label><input id="sumPhone" placeholder="WhatsApp number" inputmode="tel"></div>
@@ -1491,8 +1458,7 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 <section class="view" id="v-stock">
   <div class="card">
     <h2>Paste current stock</h2>
-    <p class="hint" style="margin:2px 0 8px">Copy the item name and qty columns from your stock Excel and paste here — other columns are ignored.
-      Each figure <b>replaces</b> the old one for that item; from then on only Plan log deliveries count it down.</p>
+    <p class="hint" style="margin:2px 0 8px">Paste the item name and qty columns from the stock Excel; each figure replaces the old one. <a href="#" class="hlink" data-help="stock">Help</a></p>
     <textarea id="stockPaste" style="min-height:100px" placeholder="1/2x1/2x8x4      12
 1x1x8x5 lite      0
 Tata MS Wire 10g   350"></textarea>
@@ -1696,7 +1662,7 @@ const store={
 };
 
 /* ---------- constants ---------- */
-const APP_VERSION='4.5.9', APP_BUILD='16-12-2026';
+const APP_VERSION='4.6.0', APP_BUILD='29-12-2026';
 /* Nothing is built in: routes, sheet tabs and vehicle types are all entered in Master Data.
    The lists below are used ONLY to carry over data saved by the old Loading Plan Builder, which
    had these built in - a restored old backup keeps working exactly as before. */
@@ -5682,6 +5648,10 @@ function paintStepNav(v){
 }
 const LOGI_STEPS=['plan','out','log'];
 function lastLogiStep(){ try{ const v=localStorage.getItem('ld:lastlogi'); return LOGI_STEPS.includes(v)?v:'plan'; }catch(_){ return 'plan'; } }
+/* v4.6.0: Help pane (help.js) - the topic for the screen you are on */
+const HELP_TOPIC={dash:'dashboard',orders:'orders',confirm:'confirm',plan:'plan',out:'final',log:'log',rparty:'r-party',ritem:'r-item',rveh:'r-vehicle',rdrv:'r-vehicle',rday:'r-day',stock:'stock',routes:'setup-sync',parties:'parties',uploads:'uploads',admin:'admin'};
+window.HELP_VIEW=()=>currentView;
+window.HELP_CONTEXT=()=>{ const g=document.getElementById('loginGate'); if(g&&getComputedStyle(g).display!=='none'&&!g.hidden) return 'login'; return HELP_TOPIC[currentView]||'start'; };
 function gotoView(v){
   if(currentView==='admin'&&v!=='admin') adminOpenUntil=0; // leaving Admin locks it again
   if(LOGI_STEPS.includes(v)) try{ localStorage.setItem('ld:lastlogi',v); }catch(_){}
@@ -8590,5 +8560,6 @@ window.addEventListener('beforeunload',e=>{
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ flushSave(); if(syncCfg&&!syncFirst&&syncUnsent&&!syncBusy) syncNow('hide'); } });
 window.addEventListener('pagehide',()=>{ flushSave(); if(syncCfg&&!syncFirst&&syncUnsent&&!syncBusy) syncNow('hide'); });
 </script>
+<script src="help.js" defer></script>
 </body>
 </html>
