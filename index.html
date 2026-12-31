@@ -874,7 +874,9 @@ html[data-theme="night"] #userMenu button{color:var(--ink)} html[data-theme="nig
 @media (max-width:520px){ .userbtn .uname,.userbtn .ar{display:none} .userbtn{padding:4px 6px} .orlong{display:none} .orco,.orrco{font-size:11px;padding:1px 5px} .orctext{display:none} .orbar2{flex-wrap:nowrap} .orchrome{white-space:nowrap;padding:6px 9px} }
 /* v4.2.1 phone: the Orders batch buttons wrap onto lines instead of running off the card */
 @media (max-width:640px){ .oact{flex:1 1 100%;flex-wrap:wrap;row-gap:6px} .oact input[data-due]{width:118px!important} .ohead .osum{flex:1 1 auto}
-  .oitems{grid-template-columns:minmax(0,1fr) minmax(34px,auto) minmax(34px,auto) minmax(44px,auto) minmax(20px,auto)} .oitems>div{padding:4px 6px} }
+  .oitems{grid-template-columns:minmax(0,1fr) minmax(34px,auto) minmax(34px,auto) minmax(44px,auto) minmax(20px,auto)} .oitems>div{padding:4px 6px}
+  /* v4.6.2: edit mode - the item box on its own row, numbers under it (it was squeezed to nothing) */
+  .oitems.oedit{grid-template-columns:1fr 1fr 1fr auto} .oitems.oedit>div.oitm{grid-column:1/-1;border-bottom:none;padding-bottom:0} }
 @media (max-width:640px){ /* v4.5.2: Route from Google Maps on a phone - each stop as a block, not a wide table */
   .rltbl,.rltbl tbody,.rltbl tr,.rltbl td{display:block;width:auto} .rltbl tr:first-child{display:none}
   .rltbl tr{padding:8px 0;border-bottom:1px solid var(--line,#e5e7eb)} .rltbl td{border:0;padding:2px 0} .rltbl td.num{font-weight:700}
@@ -1666,7 +1668,7 @@ const store={
 };
 
 /* ---------- constants ---------- */
-const APP_VERSION='4.6.1', APP_BUILD='30-12-2026';
+const APP_VERSION='4.6.2', APP_BUILD='31-12-2026';
 /* Nothing is built in: routes, sheet tabs and vehicle types are all entered in Master Data.
    The lists below are used ONLY to carry over data saved by the old Loading Plan Builder, which
    had these built in - a restored old backup keeps working exactly as before. */
@@ -1709,7 +1711,20 @@ let syncUnsent=false; // v3.3.1: a change on this device the Google Sheet has no
 // write ~1.2s later, instead of blocking the screen on a full-state write per keystroke.
 // save() is awaited by nearly every click handler before it re-renders, so it must never
 // reject — a throw here would stop the repaint that follows and leave the click looking dead.
-async function save(){ try{ undoRecord(); markDirty(); }catch(e){ showError('save: '+(e.stack||e.message)); } }
+async function save(){ try{ undoRecord(); markDirty(); }catch(e){ showError('save: '+(e.stack||e.message)); } if(inChange) await focusSettled(); }
+/* v4.6.2 (Paul 31-12: Tab in the order edit boxes went somewhere else). A box's change event fires BEFORE the
+   cursor has moved on; handlers redraw right after save(), so the box Tab was going to was already gone. For a
+   real change by the person, save() now lets the cursor land first - and a mouse click finish - before the redraw. */
+let inChange=false, ptrDown=false;
+document.addEventListener('change',e=>{ if(e.target) e.target._typed=false; if(e.isTrusted){ inChange=true; setTimeout(()=>{ inChange=false; },0); } },true);
+document.addEventListener('input',e=>{ if(e.target) e.target._typed=true; },true);
+document.addEventListener('pointerdown',()=>{ ptrDown=true; },true);
+['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>{ ptrDown=false; },true));
+async function focusSettled(){
+  const t0=Date.now();
+  do{ await new Promise(r=>setTimeout(r,0)); }while(ptrDown&&Date.now()-t0<800);
+  if(Date.now()-t0>8) await new Promise(r=>setTimeout(r,0)); // the click comes just after the button is let go
+}
 /* ---------- undo / redo ----------
    Every save remembers how everything looked just before it, up to 40 steps back. Undo puts
    that back (and it syncs like any other change). Only the two header buttons do this - no
@@ -3297,11 +3312,11 @@ function paintOrders(){
             <button class="tiny ghost" data-dupok="${esc(dupKey(o))}">Keep — not a duplicate</button></div>`:'';
         const itemsHtml = editing
           ? its.map(o=>`
-              <div><input data-eid="${o.id}" data-efield="item" value="${esc(o.item)}"></div>
+              <div class="oitm"><input data-eid="${o.id}" data-efield="item" value="${esc(o.item)}"></div>
               <div class="n"><input data-eid="${o.id}" data-efield="qty" value="${esc(o.qty)}" style="text-align:right"></div>
               <div class="n"><input data-eid="${o.id}" data-efield="unit" value="${esc(o.unit)}" style="text-align:right"></div>
               <div class="n"><input data-eid="${o.id}" data-efield="weight" value="${esc(o.weight)}" style="text-align:right"></div>
-              <div><button class="tiny ghost" data-edelitem="${o.id}">×</button></div>
+              <div><button class="tiny ghost" data-edelitem="${o.id}" tabindex="-1" title="Remove this line">×</button></div>
               <div class="full remedit"><input data-eid="${o.id}" data-efield="remark" value="${esc(o.remark||'')}" placeholder="remark (column G) — e.g. tomorrow need"></div>${dupWarn(o)}${weightWarn(o)}`).join('')
               + `<div class="full" style="text-align:center;border-bottom:none"><button class="tiny ghost" data-eadd="${esc(p)}" data-eadddate="${esc(d)}" data-eaddtab="${esc(blockTab)}">+ Add item line</button></div>`
           : its.map(o=>`
@@ -3349,7 +3364,7 @@ function paintOrders(){
               <button class="tiny primary" data-hsave="${esc(p)}" data-holdtab="${esc(blockTab)}" data-holddate="${esc(d)}">Put on hold</button>
               <button class="tiny ghost" data-hcancel>Cancel</button></div>`;
             return hi?`<div class="holdnote">On hold${hi.reason?': <b>'+esc(hi.reason)+'</b>':''}${hi.until?' · until '+esc(isoToDMY(hi.until)):' · no end date'}</div>`:''; })()}
-          <div class="oitems">${itemsHtml}</div>
+          <div class="oitems${editing?' oedit':''}">${itemsHtml}</div>
         </div>`;
       });
     }).join('');
@@ -3469,9 +3484,10 @@ function wireOrderBox(box){
     await save();renderOrders();renderPlan();});
   box.querySelectorAll('[data-eadd]').forEach(b=>b.onclick=async()=>{
     const p=b.dataset.eadd, d=b.dataset.eadddate, t=b.dataset.eaddtab;
-    S.orders.push({id:uid('o'),party:p,item:'',qty:'',unit:'',weight:'',
+    const nid=uid('o'); S.orders.push({id:nid,party:p,item:'',qty:'',unit:'',weight:'',
       date:d,tab:t,addedOn:today10()});
-    await save();renderOrders();});
+    await save();renderOrders();
+    const n=document.querySelector(`.view.on [data-eid="${CSS.escape(nid)}"][data-efield="item"]`); if(n) n.focus();});
   box.querySelectorAll('[data-esuggest]').forEach(b=>b.onclick=async()=>{
     const o=S.orders.find(x=>x.id===b.dataset.esuggest); if(!o)return;
     o.weight=b.dataset.esval;
@@ -5598,8 +5614,10 @@ function refresh(){
   try{ paintConfirmBadge(); }catch(e){ showError('confirm badge: '+(e.stack||e.message)); }
   if(REPORT_VIEWS[currentView]) stale.add(currentView);
   if(stale.has(currentView)){
+    const keep=keepFocus();
     try{ PAINT[currentView](); stale.delete(currentView); }
     catch(e){ showError('paint '+currentView+': '+(e.stack||e.message)); }
+    try{ keep(); }catch(e){}
   }
 }
 function renderDash(){   invalidate('dash','stock');           refresh(); }
@@ -7698,12 +7716,36 @@ async function waitForTyping(){
 function focusMark(el){
   if(!el) return null;
   if(el.id) return {sel:'#'+CSS.escape(el.id)};
-  const at=[...el.attributes].find(a=>a.name.startsWith('data-'));
-  return at?{sel:`${el.tagName.toLowerCase()}[${at.name}="${CSS.escape(at.value)}"]`}:null;
+  // v4.6.2: all data- names, not just the first (the boxes of one order line share data-eid)
+  const at=[...el.attributes].filter(a=>a.name.startsWith('data-')); if(!at.length) return null;
+  const tag=el.tagName.toLowerCase(), m={sel:tag+at.map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join('')};
+  // its party name or date may be what was just changed: then the box at the same place, if the list is as long as before
+  if(tag!=='button'){ m.kind=tag+at.map(a=>`[${a.name}]`).join(''); const all=[...($('.view.on')||document).querySelectorAll(m.kind)]; m.n=all.indexOf(el); m.of=all.length; }
+  return m;
+}
+function focusFind(m){
+  const v=$('.view.on')||document, el=v.querySelector(m.sel)||document.querySelector(m.sel); if(el||!m.kind||m.n<0) return el;
+  const all=v.querySelectorAll(m.kind); return all.length===m.of?all[m.n]:null;
+}
+// v4.6.2: a redraw keeps the cursor in its box, with what is typed but not saved yet
+function keepFocus(){
+  const a=document.activeElement, nop=()=>{};
+  if(!a||!a.matches||!a.matches('input,textarea,select,button')||!a.closest('.view.on')) return nop;
+  const m=focusMark(a); if(!m) return nop;
+  const typed=!!typingField()&&a._typed===true, val=a.value; let s=null,e=null; try{ s=a.selectionStart; e=a.selectionEnd; }catch(_){}
+  return ()=>{
+    if(a.isConnected) return;
+    const now=document.activeElement; if(now&&now!==document.body) return; // the redraw chose a box itself
+    const el=focusFind(m); if(!el) return;
+    if(typed){ el.value=val; el._typed=true;
+      el.addEventListener('blur',()=>{ if(el._typed&&el.isConnected&&el.value!==el.defaultValue) el.dispatchEvent(new Event('change',{bubbles:true})); }); }
+    el.focus({preventScroll:true});
+    if(s!=null) try{ el.setSelectionRange(s,e); }catch(_){}
+  };
 }
 function focusBack(m,caret){
-  if(!m) return; const v=$('.view.on')||document;
-  const el=v.querySelector(m.sel)||document.querySelector(m.sel); if(!el||el===document.activeElement) return;
+  if(!m) return;
+  const el=focusFind(m); if(!el||el===document.activeElement) return;
   try{ el.focus({preventScroll:true}); if(caret&&el.setSelectionRange&&/^(text|search|tel|url|)$/.test(el.type||'')) el.setSelectionRange(el.value.length,el.value.length); }catch(_){}
 }
 // the box being typed in is saved first (its own change handler) so the merge sees it

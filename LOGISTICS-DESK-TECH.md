@@ -413,3 +413,11 @@ Evidence: Paul's sync report 07-10 (polls "same" 4–11 s, pushes 10–27 s, 4 o
 - `laneTsv(l)`: with `l.xcols` adds the 2 columns (names on the title row); `weightCell(o,x)` uses `RC[-4]` for qty.
 - `laneRows(l,ext)`: ext → rows of `laneRows(l,false)` with `xIns` (names on row 0). `buildPlanXlsx`: `ext = lanes.some(l=>l.xcols)`; COLS `ABCDEFGH`, total index 6, formula `D*G`, spans `2:8`, dimension `B3:H…`, cols E–F width 8, G 10, H 12. Closed = identical file to 4.6.0.
 - Test `t_v461.js` (PC + phone): button position, open/close, Excel cells via openpyxl (E3/F3, H5 `=D5*G5`, kg line plain), Copy, rename, no page errors.
+
+## v4.6.2 (31-12-2026) — cursor kept through redraws (help.js 1.0.2)
+- Why: `change` fires before focus moves; `await save()` resolved in a microtask, so `renderOrders()` ran before Tab / a click had landed.
+- `save()`: during a trusted `change` event (`inChange`) it awaits `focusSettled()` (a macrotask, plus until the pointer is up, max 800 ms). State and dirty flag are still set synchronously.
+- `refresh()`: `keepFocus()` before the paint → restores the focused element after it (selector from ALL data- attributes, else same place among same-kind boxes when the count is unchanged), with selection and unsaved text (`el._typed`, saved by a blur handler). Does nothing if the paint focused something itself.
+- `focusMark` / `focusFind` / `focusBack`: used by the sync (`adopt`) too; before, only the first data- attribute was used, so all boxes of a line (`data-eid`) matched its item box.
+- `[data-edelitem]` has `tabindex=-1`; `[data-eadd]` focuses the new line's item box. `.oitems.oedit` / `.oitm`: phone layout of edit mode.
+- Test `t_v462.js` (PC + phone). Full regression compared with 4.6.1: no new failures.

@@ -1,4 +1,4 @@
-/* Logistics Desk — Help pane (help.js) v1.0.1 · 30-12-2026
+/* Logistics Desk — Help pane (help.js) v1.0.2 · 31-12-2026
    One shared file, loaded by index.html with <script src="help.js" defer>. No libraries.
    Opens with F1, the ? button in the header, "Help" in the side menu, or any <a href="#" data-help="topic-id">.
    Esc or ✕ closes it. It opens on the topic for the screen you are on: the page sets
@@ -6,7 +6,7 @@
    When a feature changes, change its topic here too: what each label means AND what to do. */
 (function () {
   'use strict';
-  const HELP_VERSION = '1.0.1';
+  const HELP_VERSION = '1.0.2';
 
   /* ---------- small writing helpers ---------- */
   const steps = a => '<ol class="hp-steps">' + a.map(x => '<li>' + x + '</li>').join('') + '</ol>';
@@ -133,7 +133,7 @@
         ['Received / Confirmed / Loaded / Dispatched / Delayed', 'Where the order is now.'],
         ['Hold', 'Keeps this batch off vehicles, with a reason and an until date. Tap again to release.'],
         ['Due date', 'The date the party needs it. Shows on the Dashboard when near.'],
-        ['✎', 'Edit items, qty, order date and order note.'],
+        ['✎', 'Edit items, qty, order date and order note. <b>Tab</b> goes to the next box: item, qty, unit wt, total, remark. <b>+ Add item line</b> puts the cursor in the new line. Each box is saved when you leave it; press <b>✓ Done</b> to finish.'],
         ['Godown collected', 'The party picked it up. Recorded in the Plan log and reports.'],
         ['Req delivery – CLT&amp;KNR', 'Ask the other branch to deliver. ' + go('requests', 'More')],
         ['Cancel order', 'The party cancelled. Recorded in Party history with the reason.'],
