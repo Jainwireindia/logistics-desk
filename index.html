@@ -1668,7 +1668,7 @@ const store={
 };
 
 /* ---------- constants ---------- */
-const APP_VERSION='4.6.2', APP_BUILD='31-12-2026';
+const APP_VERSION='4.6.4', APP_BUILD='31-12-2026';
 /* Nothing is built in: routes, sheet tabs and vehicle types are all entered in Master Data.
    The lists below are used ONLY to carry over data saved by the old Loading Plan Builder, which
    had these built in - a restored old backup keeps working exactly as before. */
@@ -2117,6 +2117,25 @@ function isSheet12(item){
 /* v4.5.9: wire & nails on a vehicle (MS wire, GI wire, binding / barbed wire, nails) in kg - not mesh, netting,
    fencing or chain link, which also carry "wire" in some names - and the lines with no weight (the kg total is short) */
 function isWireItem(item){ const t=String(item||'').toLowerCase(); return /\b(wire|wires|nail|nails)\b/.test(t)&&!/mesh|netting|\bnet\b|fenc|chain\s*link|weld/.test(t); }
+/* v4.6.3: chain link on a vehicle, counted in full rolls (Paul 31-12): 50 ft = 1, 15 mtr = 1. GI / Tata / PVC / nylon Ch.
+   "Compact" rolls are small and not counted. A plain qty is rolls; the length comes from the qty ("91 mtr") or from the
+   name after the height ("4ft x 33ft", "6ft - 27mtr" - the first ft / mtr in a name is the height). */
+const CH_LEN=/(\d+(?:\.\d+)?)\s*(ft|feet|foot|f|'|mtrs?|met(?:er|re)s?|m)(?![a-wyz])/gi;
+const chRolls=(n,u)=>/^m/i.test(u)?n/15:n/50;
+function isChainLink(item){ const t=String(item||'').toLowerCase(), size=/\d\s*(?:mm)?\s*[x×*]\s*\d/.test(t);
+  if(/\bchain\s*links?\b|\bchain\s*link/.test(t)) return true;
+  if(!size||/\b(wire|wires|net)\b|mesh|netting|weld/.test(t)) return false;
+  return /\b(ch|cha|gic|cl)\b/.test(t)||/\b(tata|nylon)\b.*\b\d{2,3}\s*(?:mm)?\s*[x×*]\s*\d{2,3}\s*(?:mm)?\s*[x×*]?\s*\d/.test(t); }
+const isCompact=item=>/com[pa]{2,3}ct/i.test(String(item||''));
+function chainCount(o){ // full rolls of one line; null = cannot tell (qty in kg, or none)
+  const q=parseNum(o.qty), t=String(o.qty||''); if(isNaN(q)||/\d\s*kgs?\b/i.test(t)) return null;
+  const lq=[...t.replace(/(\d),(?=\d)/g,'$1').matchAll(CH_LEN)][0]; if(lq) return chRolls(q,lq[2]);
+  const ln=[...String(o.item||'').matchAll(CH_LEN)]; return ln.length>1?q*chRolls(+ln[1][1],ln[1][2]):q; }
+function laneChain(l){ const r={n:0,lines:[],compact:0,unknown:[]};
+  l.stops.forEach(st=>stopLines(st).forEach(o=>{ if(!isChainLink(o.item)) return;
+    if(isCompact(o.item)){ r.compact+=parseNum(o.qty)||0; return; }
+    const c=chainCount(o); if(c==null){ if(str(o.qty)) r.unknown.push(o); return; }
+    r.n+=c; r.lines.push(`${o.item} ×${o.qty} = ${+c.toFixed(1)}`); })); r.n=+r.n.toFixed(1); return r; }
 function laneWireKg(l){ return l.stops.reduce((a,st)=>a+stopLines(st).filter(o=>isWireItem(o.item)).reduce((b,o)=>b+(wtNum(o.weight)||0),0),0); }
 function laneNoWeight(l){ const out=[]; l.stops.forEach(st=>stopLines(st).forEach(o=>{ if(!(wtNum(o.weight)>0)&&(parseNum(o.qty)>0||!isNaN(parseNum(o.qty)))) out.push(o); })); return out; }
 function tonText(kg){ return kg>=1000?(Math.round(kg/10)/100).toLocaleString('en-IN')+' t':num(Math.round(kg))+' kg'; }
@@ -3802,10 +3821,13 @@ function paintPlan(){
         </div>
         ${rts.length?'':'<div class="lwarn">Pick this vehicle\'s routes above</div>'}
         ${dupHere?`<div class="lwarn bad">${dupHere} party also on another vehicle</div>`:''}
-        ${(()=>{ const n=laneSheets(l), cap=laneSheetCap(l), wk=laneWireKg(l); if(!n&&!wk) return '';
-          const wire=wk?`<span class="wireinfo" title="MS wire, GI wire, binding / barbed wire and nails on this vehicle: ${num(Math.round(wk))} kg">Wire &amp; nails ${tonText(wk)}</span>`:'';
-          return (n>cap&&cap?`<div class="lwarn bad sheetwarn">${num(n)} sheets (12 ft) — over the ${num(cap)} limit for this vehicle by ${num(n-cap)}</div>`:'')
-            +`<div class="hint sheetinfo" style="font-size:11.5px;margin:2px 0">${n&&!(n>cap&&cap)?`${num(n)} sheets (12 ft)${cap?` of ${num(cap)} max`:''}`:''}${n&&!(n>cap&&cap)&&wk?' · ':''}${wire}</div>`; })()}
+        ${(()=>{ const n=laneSheets(l), cap=laneSheetCap(l), wk=laneWireKg(l), ch=laneChain(l), over=n>cap&&cap; if(!n&&!wk&&!ch.n&&!ch.unknown.length) return '';
+          const chTip=[...ch.lines,ch.compact?`Compact not counted: ${num(ch.compact)}`:'',...ch.unknown.map(o=>`Not counted (qty in kg): ${o.item} ×${o.qty}`)].filter(Boolean).join(' | ');
+          const parts=[n&&!over?`<span title="12 ft weldmesh sheets on this vehicle${cap?' / the most it takes (Setup → Vehicle types)':''}">${num(n)}${cap?'/'+num(cap):''} sheets</span>`:'',
+            ch.n||ch.unknown.length?`<span class="wireinfo chinfo" title="Chain link in full rolls (50 ft or 15 mtr = 1): ${esc(chTip)}">Chain link ${num(ch.n)}${ch.unknown.length?` + ${ch.unknown.length} in kg`:''}</span>`:'',
+            wk?`<span class="wireinfo" title="MS wire, GI wire, binding / barbed wire and nails on this vehicle: ${num(Math.round(wk))} kg">Wire &amp; nails ${tonText(wk)}</span>`:''].filter(Boolean);
+          return (over?`<div class="lwarn bad sheetwarn">${num(n)}/${num(cap)} sheets — over by ${num(n-cap)}</div>`:'')
+            +(parts.length?`<div class="hint sheetinfo" style="font-size:11.5px;margin:2px 0">${parts.join(' · ')}</div>`:''); })()}
         <div class="cap"><i class="${w>l.cap?'over':''}" style="width:${pct}%"></i></div>
         <div class="lanemeta"><span>${l.stops.length} stops · ${num(w)} kg${(()=>{ const nw=laneNoWeight(l); return nw.length?` <span class="nowt" title="No weight given - not in the kg total: ${esc(nw.map(o=>pnameText(o.party)+': '+o.item+' ×'+o.qty).join(' | '))}">· ${nw.length} item${nw.length>1?'s':''} no weight</span>`:''; })()}</span>
           <span>${w>l.cap?'over by '+num(w-l.cap):num(l.cap-w)+' kg free'}</span></div>

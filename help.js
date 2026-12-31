@@ -1,4 +1,4 @@
-/* Logistics Desk — Help pane (help.js) v1.0.2 · 31-12-2026
+/* Logistics Desk — Help pane (help.js) v1.0.4 · 31-12-2026
    One shared file, loaded by index.html with <script src="help.js" defer>. No libraries.
    Opens with F1, the ? button in the header, "Help" in the side menu, or any <a href="#" data-help="topic-id">.
    Esc or ✕ closes it. It opens on the topic for the screen you are on: the page sets
@@ -6,7 +6,7 @@
    When a feature changes, change its topic here too: what each label means AND what to do. */
 (function () {
   'use strict';
-  const HELP_VERSION = '1.0.2';
+  const HELP_VERSION = '1.0.4';
 
   /* ---------- small writing helpers ---------- */
   const steps = a => '<ol class="hp-steps">' + a.map(x => '<li>' + x + '</li>').join('') + '</ol>';
@@ -214,7 +214,8 @@
       line: 'The weight bar, sheet limit, wire tonnage and warnings on each vehicle.',
       body: `${dl([
         ['Green bar · 14 stops · 6,673.5 kg · 3,726.5 kg free', 'Load against the vehicle\'s capacity. Red = over capacity: take something off.'],
-        ['95 sheets (12 ft) of 350 max', '12 ft weldmesh sheets on the vehicle against its limit (set in Setup → Vehicle types). Red = too many.'],
+        ['95/350 sheets', '12 ft weldmesh sheets on the vehicle / the most it takes (set in Setup → Vehicle types). Red = too many.'],
+        ['Chain link 24', 'Chain link (GI, Tata, PVC, nylon Ch) on the vehicle in full rolls: 50 ft = 1, 15 mtr = 1, so a 33 ft piece is 0.7. A qty without ft or mtr is taken as rolls. <b>Compact</b> is not counted. Hold the mouse on it to see each item.'],
         ['Wire &amp; nails 1.15 t', 'MS wire, GI wire, binding and barbed wire and nails on the vehicle. Under 1 t it shows kg.'],
         ['· 1 item no weight (yellow)', 'A line with no weight is not in the kg total, so the real load is more. <b>Do:</b> hover to see which, and add its weight in Orders (✎).'],
         ['▸ 3 without exact map spot', 'Tap to see which parties Map route finds only by town name. <b>Do:</b> add their map link in Parties &amp; map.'],

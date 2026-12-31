@@ -421,3 +421,12 @@ Evidence: Paul's sync report 07-10 (polls "same" 4–11 s, pushes 10–27 s, 4 o
 - `focusMark` / `focusFind` / `focusBack`: used by the sync (`adopt`) too; before, only the first data- attribute was used, so all boxes of a line (`data-eid`) matched its item box.
 - `[data-edelitem]` has `tabindex=-1`; `[data-eadd]` focuses the new line's item box. `.oitems.oedit` / `.oitm`: phone layout of edit mode.
 - Test `t_v462.js` (PC + phone). Full regression compared with 4.6.1: no new failures.
+
+## v4.6.3 (31-12-2026) — chain link count per vehicle (help.js 1.0.3)
+- `isChainLink(item)`: "chain link", or ch / cha / gic / cl with a size, or Tata / nylon + a mesh size (not wire, net, mesh, weld).
+- `chainCount(o)`: rolls of a line; `CH_LEN` finds ft / mtr values. Unit in the qty → qty/50 or qty/15; else the 2nd length in the name (the 1st is the height) × qty; else qty. kg → null.
+- `laneChain(l)` → {n (1 decimal), lines, compact, unknown}, over `stopLines` (load qty edits included). Shown in `.sheetinfo` as `.chinfo`; not part of `laneSheets` / the sheet limit.
+- Test `t_v463.js`.
+
+## v4.6.4 (31-12-2026) — sheet count text (help.js 1.0.4)
+- `.sheetinfo`: `n/cap sheets`; `.sheetwarn`: `n/cap sheets — over by x`. Counting (`laneSheets`, `isSheet12`) unchanged.
