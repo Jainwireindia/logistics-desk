@@ -425,6 +425,10 @@ tr.grp td{background:var(--panel2);font-weight:600}
 .sheet tr.pty td{font-weight:700}
 .sheet tr.gap td{height:9px;background:#fafcfe}
 .outSheet td{padding:2px 8px}
+.outSheet td.xcol{width:64px;min-width:64px;text-align:center}.outSheet td.xclosed{width:30px;min-width:30px;padding:0 2px;border-left-style:dashed;border-right-style:dashed}
+.outSheet .xbtn{padding:0 5px;font-weight:800;font-size:12px;line-height:1.5}.outSheet td.xh{white-space:nowrap}
+.outSheet td.xh input{width:46px;border:1px dashed var(--edge2,#9fb6cd);background:transparent;font-weight:700;text-align:center;padding:1px 2px;color:inherit;text-transform:uppercase}
+@media print{.outSheet td.xh input{border:0}}
 .printonly{display:none}
 .segtoggle{display:inline-flex;border:1px solid var(--edge);border-radius:var(--r);overflow:hidden}
 .segtoggle button{border:none;border-radius:0;padding:5px 10px;background:var(--panel);font-size:12.5px}
@@ -1662,7 +1666,7 @@ const store={
 };
 
 /* ---------- constants ---------- */
-const APP_VERSION='4.6.0', APP_BUILD='29-12-2026';
+const APP_VERSION='4.6.1', APP_BUILD='30-12-2026';
 /* Nothing is built in: routes, sheet tabs and vehicle types are all entered in Master Data.
    The lists below are used ONLY to carry over data saved by the old Loading Plan Builder, which
    had these built in - a restored old backup keeps working exactly as before. */
@@ -4150,10 +4154,14 @@ function paintOut(){
   }
   S.plan.lanes.forEach((l,idx)=>{
     const stops=laneLoadingStops(l);
-    const w=laneWeight(l);
-    let rows=`<tr class="title"><td></td><td colspan="4"><input data-title="${l.id}" value="${esc(laneTitle(l))}" style="font-weight:700;border:none;background:transparent;padding:2px"></td></tr>`;
+    const w=laneWeight(l), xo=!!l.xcols, xn=xcolNames(), xc=xo?2:1;
+    // v4.6.1: <> opens 2 extra columns between Qty and Unit wt (names editable here), ›‹ closes them
+    const xHead=xo?`<td class="xcol xh"><button class="tiny ghost noprint xbtn" data-xcol="${l.id}" title="Close the 2 extra columns (they leave the Excel file and Copy)">›‹</button><input data-xname="0" value="${esc(xn[0])}" title="Column name - for every plan"></td><td class="xcol xh"><input data-xname="1" value="${esc(xn[1])}" title="Column name - for every plan"></td>`
+      :`<td class="xcol xclosed noprint"><button class="tiny ghost xbtn" data-xcol="${l.id}" title="Add 2 columns here (${esc(xn[0])}, ${esc(xn[1])}) - they go into the Excel file, Copy and print">&lt;&gt;</button></td>`;
+    const xCells=xo?'<td class="xcol"></td><td class="xcol"></td>':'<td class="xcol xclosed noprint"></td>';
+    let rows=`<tr class="title"><td></td><td colspan="2"><input data-title="${l.id}" value="${esc(laneTitle(l))}" style="font-weight:700;border:none;background:transparent;padding:2px;width:100%"></td>${xHead}<td></td><td></td></tr>`;
     stops.forEach((s,i)=>{
-      rows+=`<tr class="pty"><td class="num">${i+1}</td><td colspan="4">${pnameHtml(s.party)}${onoteHtml(stopItems(s))}${s.urgent?' <span class="tag">URGENT</span>':''}${holdTag(stopItems(s))?' '+holdTag(stopItems(s)):''}${dueTagFor(stopItems(s))?' '+dueTagFor(stopItems(s)):''}${placeLine(s.party)?`<span class="ponly"> — ${esc(placeLine(s.party))}</span>`:''}</td></tr>`;
+      rows+=`<tr class="pty"><td class="num">${i+1}</td><td colspan="${4+xc}">${pnameHtml(s.party)}${onoteHtml(stopItems(s))}${s.urgent?' <span class="tag">URGENT</span>':''}${holdTag(stopItems(s))?' '+holdTag(stopItems(s)):''}${dueTagFor(stopItems(s))?' '+dueTagFor(stopItems(s)):''}${placeLine(s.party)?`<span class="ponly"> — ${esc(placeLine(s.party))}</span>`:''}</td></tr>`;
       mergedItems(stopLines(s)).forEach(o=>{
         const short=isItemShort(o.item);
         const nk=noteKeyFor(o.ids);
@@ -4164,9 +4172,9 @@ function paintOut(){
               // v4.5.8: the line's note from the order (column G, e.g. "Kolenchery Delivery") - on screen only, to copy, or ( ) puts it in the bracket
               const rm=[...new Set(stopLines(s).filter(x=>o.ids.includes(x.id)).map(x=>str(x.remark)).filter(Boolean))].join('; ');
               return rm&&cleanNote(note||'')!==rm?` <span class="fremark noprint" title="Note on this order line (column G) - select to copy">${esc(rm)}</span><button class="tiny ghost noprint" data-usermk="${esc(nk)}" data-rm="${esc(rm)}" title="Put this note in the bracket after the item: (${esc(rm)})" style="padding:0 6px">( )</button>`:''; })()}
-          </td><td class="n">${o.edited?`<span style="color:#b45309;font-weight:800">${esc(o.qty)}</span><span class="noprint hint" style="font-size:10.5px"> was ${esc(o.origQty)}</span>`:`<span${qtyStyleAttr(o)}>${esc(o.qty)}</span>`}</td><td class="n">${esc(o.unit)}</td><td class="n">${esc(o.weight)}</td></tr>`;
+          </td><td class="n">${o.edited?`<span style="color:#b45309;font-weight:800">${esc(o.qty)}</span><span class="noprint hint" style="font-size:10.5px"> was ${esc(o.origQty)}</span>`:`<span${qtyStyleAttr(o)}>${esc(o.qty)}</span>`}</td>${xCells}<td class="n">${esc(o.unit)}</td><td class="n">${esc(o.weight)}</td></tr>`;
       });
-      if(i<stops.length-1) rows+=`<tr class="gap"><td colspan="5"></td></tr>`;
+      if(i<stops.length-1) rows+=`<tr class="gap"><td colspan="${5+xc}"></td></tr>`;
     });
     h+=`<div class="card">
       <div class="row noprint" style="align-items:center;margin-bottom:6px">
@@ -4186,6 +4194,10 @@ function paintOut(){
   $('#outBody').querySelectorAll('[data-title]').forEach(el=>el.onchange=async()=>{
     const l=S.plan.lanes.find(x=>x.id===el.dataset.title); if(l)l.title=el.value.trim();
     await save();});
+  $('#outBody').querySelectorAll('[data-xcol]').forEach(b=>b.onclick=async()=>{
+    const l=S.plan.lanes.find(x=>x.id===b.dataset.xcol); if(!l) return; l.xcols=!l.xcols; if(!l.xcols) delete l.xcols; await save(); renderOut(); });
+  $('#outBody').querySelectorAll('[data-xname]').forEach(el=>el.onchange=async()=>{
+    S.settings=S.settings||{}; const n=xcolNames(); n[+el.dataset.xname]=el.value.trim()||(el.dataset.xname==='0'?'WH':'BB2'); S.settings.xcolNames=n; await save(); renderOut(); });
   $('#outBody').querySelectorAll('[data-usermk]').forEach(b=>b.onclick=async()=>{ S.finalNotes[b.dataset.usermk]=b.dataset.rm; await save(); renderOut(); });
   $('#outBody').querySelectorAll('[data-editnote]').forEach(b=>b.onclick=()=>{
     const nk=b.dataset.editnote;
@@ -4226,33 +4238,41 @@ function paintOut(){
   };
 }
 
+/* v4.6.1: two extra columns between Qty and Unit wt (Paul 30-12: "wh" / "bb2" - which godown each line loads
+   from, filled in by hand). Per vehicle: the <> button on its Final plan opens them (l.xcols, kept with the plan);
+   the names are shared, editable in the header, synced (S.settings.xcolNames). Open = they are in the Excel file,
+   Copy and print; closed = the file is as before. */
+function xcolNames(){ const n=(S.settings&&S.settings.xcolNames)||[]; return [str(n[0])||'WH',str(n[1])||'BB2']; }
+const xIns=(c,a,b)=>[...c.slice(0,3),a,b,...c.slice(3)];
 function laneTsv(l){
-  const stops=laneLoadingStops(l), out=[];
-  out.push(['',laneTitle(l),'','',''].join('\t'));
+  const stops=laneLoadingStops(l), out=[], x=!!l.xcols, xn=xcolNames();
+  const row=(c,head)=>(x?xIns(c,head?xn[0]:'',head?xn[1]:''):c).join('\t');
+  out.push(row(['',laneTitle(l),'','',''],true));
   stops.forEach((s,i)=>{
-    out.push([i+1,siteOf(s.party).base,'','',''].join('\t'));
-    if(siteLine(s.party)) out.push(['',siteLine(s.party),'','',''].join('\t'));
-    mergedItems(stopLines(s)).forEach(o=>out.push(['',itemWithNote(o.item,o.ids),o.qty,o.unit,weightCell(o)].join('\t')));
-    if(i<stops.length-1) out.push(['','','','',''].join('\t'));
+    out.push(row([i+1,siteOf(s.party).base,'','','']));
+    if(siteLine(s.party)) out.push(row(['',siteLine(s.party),'','','']));
+    mergedItems(stopLines(s)).forEach(o=>out.push(row(['',itemWithNote(o.item,o.ids),o.qty,o.unit,weightCell(o,x)])));
+    if(i<stops.length-1) out.push(row(['','','','','']));
   });
   return out.join('\n');
 }
 /* Weight as a formula, so changing the qty in Excel / Google Sheets updates the weight. INDIRECT
    with R1C1 ("RC[-2]" = same row, 2 columns left) works wherever the block is pasted. Only used
    when qty is a plain number and unit wt is a number - "275kg" style qtys stay as a value. */
-function weightCell(o){
+function weightCell(o,x){
   if(!S.settings||!S.settings.tsvFormula) return o.weight;
   const q=parseQty(o.qty), u=String(o.unit??'').trim();
   if(q.u!==''||!(q.n>0)||!/^\d+(\.\d+)?$/.test(u)||String(o.qty).trim()!==String(q.n)) return o.weight;
-  return '=INDIRECT("RC[-2]",FALSE)*INDIRECT("RC[-1]",FALSE)';
+  return `=INDIRECT("RC[-${x?4:2}]",FALSE)*INDIRECT("RC[-1]",FALSE)`;   // qty sits 4 to the left when the 2 extra columns are open
 }
 /* ---------- Excel (.xlsx) export ----------
    Same rows as Copy for Excel, written as a real .xlsx with no library: rows 1-2 and column A
    left empty, each plan as one block with thin borders on every cell, party rows (and the plan
    title) in bold, one blank row between plans. Total wt is =D*E when qty and unit wt are
    plain numbers and "Weight as formula" is on. */
-function laneRows(l){
-  const stops=laneLoadingStops(l), out=[];
+function laneRows(l,ext){
+  const stops=laneLoadingStops(l), out=[], xn=xcolNames();
+  if(ext){ const r=laneRows(l,false); r.forEach((x,i)=>{ x.c=xIns(x.c,i===0?xn[0]:'',i===0?xn[1]:''); }); return r; }
   out.push({bold:true,c:['',laneTitle(l),'','','']});
   stops.forEach((s,i)=>{
     out.push({bold:true,c:[i+1,siteOf(s.party).base,'','','']});
@@ -4292,24 +4312,25 @@ function zipStore(files){ // [{name, text}] -> Uint8Array (stored, no compressio
 }
 function xmlEsc(v){ return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,''); }
 function buildPlanXlsx(lanes){
-  const COLS='ABCDEF', rows=[]; let r=3; // rows 1-2 empty
-  lanes.forEach((l,li)=>{ laneRows(l).forEach(x=>rows.push({...x,r:r++})); if(li<lanes.length-1) r++; });
+  const ext=lanes.some(l=>l.xcols);   // v4.6.1: the 2 extra columns (E, F) when open on the plan
+  const COLS='ABCDEFGH', last=ext?'H':'F', tot=ext?6:4, rows=[]; let r=3; // rows 1-2 empty
+  lanes.forEach((l,li)=>{ laneRows(l,ext).forEach(x=>rows.push({...x,r:r++})); if(li<lanes.length-1) r++; });
   // text goes in a shared-strings list (iPhone's built-in viewer shows blank cells for inline text)
   const sst=[], sstIx=new Map(); let sstCount=0;
   const sIdx=v=>{ const k=String(v); sstCount++; if(!sstIx.has(k)){ sstIx.set(k,sst.length); sst.push(k); } return sstIx.get(k); };
   const cell=(col,row,v,style,f)=>{
     const ref=col+row, sAttr=` s="${style}"`;
     if(f){ const n=String(v??'').replace(/,/g,'').trim(); // cached result: viewers that don't calculate (iPhone) show this
-      return `<c r="${ref}"${sAttr}><f>D${row}*E${row}</f>${/^-?\d+(\.\d+)?$/.test(n)?`<v>${n}</v>`:''}</c>`; }
+      return `<c r="${ref}"${sAttr}><f>D${row}*${ext?'G':'E'}${row}</f>${/^-?\d+(\.\d+)?$/.test(n)?`<v>${n}</v>`:''}</c>`; }
     if(v===''||v==null) return `<c r="${ref}"${sAttr}/>`;
     const t=String(v).trim();
     if(/^-?\d+(\.\d+)?$/.test(t)) return `<c r="${ref}"${sAttr}><v>${t}</v></c>`;
     return `<c r="${ref}"${sAttr} t="s"><v>${sIdx(v)}</v></c>`;
   };
-  const sheetRows=rows.map(x=>`<row r="${x.r}" spans="2:6">${x.c.map((v,i)=>cell(COLS[i+1],x.r,v,x.bold?2:1,i===4&&x.f)).join('')}</row>`).join('');
+  const sheetRows=rows.map(x=>`<row r="${x.r}" spans="2:${ext?8:6}">${x.c.map((v,i)=>cell(COLS[i+1],x.r,v,x.bold?2:1,i===tot&&x.f)).join('')}</row>`).join('');
   const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="${rows.length?'B3:F'+rows[rows.length-1].r:'A1'}"/><sheetViews><sheetView tabSelected="1" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/>
-<cols><col min="1" max="1" width="3" customWidth="1"/><col min="2" max="2" width="6" customWidth="1"/><col min="3" max="3" width="48" customWidth="1"/><col min="4" max="4" width="10" customWidth="1"/><col min="5" max="5" width="10" customWidth="1"/><col min="6" max="6" width="12" customWidth="1"/></cols>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="${rows.length?'B3:'+last+rows[rows.length-1].r:'A1'}"/><sheetViews><sheetView tabSelected="1" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/>
+<cols><col min="1" max="1" width="3" customWidth="1"/><col min="2" max="2" width="6" customWidth="1"/><col min="3" max="3" width="48" customWidth="1"/><col min="4" max="4" width="10" customWidth="1"/>${ext?'<col min="5" max="6" width="8" customWidth="1"/><col min="7" max="7" width="10" customWidth="1"/><col min="8" max="8" width="12" customWidth="1"/>':'<col min="5" max="5" width="10" customWidth="1"/><col min="6" max="6" width="12" customWidth="1"/>'}</cols>
 <sheetData>${sheetRows}</sheetData><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/></worksheet>`;
   const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">

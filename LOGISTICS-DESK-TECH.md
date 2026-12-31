@@ -406,3 +406,10 @@ Evidence: Paul's sync report 07-10 (polls "same" 4–11 s, pushes 10–27 s, 4 o
 - index.html: `#helpBtn.ubtn.helpbtn[data-help-open]` before `#saveBadge` (hidden ≤1100 px - the header had no room); `nav .mhelp[data-help-open]` above `#appVer`; `HELP_TOPIC` view→topic, `window.HELP_VIEW=()=>currentView`, `window.HELP_CONTEXT` (login gate visible → 'login'). `.hlink` Help links replace 20 long `.hint` texts (ids, buttons and data-goto links inside them kept).
 - sw.js: CACHE logistics-desk-v3, './help.js' in EXTRA.
 - Test `t_help.js` (F1/Esc on all 15 screens, ? button, menu entry, page links, search, Enter, back/forward, phone width, Night theme, login context, link integrity, no console errors).
+
+## v4.6.1 (30-12-2026) — Final plan extra columns (help.js 1.0.1)
+- `xcolNames()` → `[WH, BB2]` from `S.settings.xcolNames` (edited in the header inputs `data-xname`, empty = default). `xIns(c,a,b)` puts 2 values after index 2 (qty).
+- Per lane `l.xcols` (true or absent), toggled by `data-xcol` (`<>` closed / `›‹` open). paintOut: title row `td colspan=2` + header cells + 2 tds; closed = one `td.xclosed.noprint` (30 px dashed) in every item/title row; party row / gap colspan `4+xc` / `5+xc`.
+- `laneTsv(l)`: with `l.xcols` adds the 2 columns (names on the title row); `weightCell(o,x)` uses `RC[-4]` for qty.
+- `laneRows(l,ext)`: ext → rows of `laneRows(l,false)` with `xIns` (names on row 0). `buildPlanXlsx`: `ext = lanes.some(l=>l.xcols)`; COLS `ABCDEFGH`, total index 6, formula `D*G`, spans `2:8`, dimension `B3:H…`, cols E–F width 8, G 10, H 12. Closed = identical file to 4.6.0.
+- Test `t_v461.js` (PC + phone): button position, open/close, Excel cells via openpyxl (E3/F3, H5 `=D5*G5`, kg line plain), Copy, rename, no page errors.

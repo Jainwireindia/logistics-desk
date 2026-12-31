@@ -1,4 +1,4 @@
-/* Logistics Desk — Help pane (help.js) v1.0.0 · 29-12-2026
+/* Logistics Desk — Help pane (help.js) v1.0.1 · 30-12-2026
    One shared file, loaded by index.html with <script src="help.js" defer>. No libraries.
    Opens with F1, the ? button in the header, "Help" in the side menu, or any <a href="#" data-help="topic-id">.
    Esc or ✕ closes it. It opens on the topic for the screen you are on: the page sets
@@ -6,7 +6,7 @@
    When a feature changes, change its topic here too: what each label means AND what to do. */
 (function () {
   'use strict';
-  const HELP_VERSION = '1.0.0';
+  const HELP_VERSION = '1.0.1';
 
   /* ---------- small writing helpers ---------- */
   const steps = a => '<ol class="hp-steps">' + a.map(x => '<li>' + x + '</li>').join('') + '</ol>';
@@ -245,6 +245,7 @@
       line: 'Checking the loading list, then Excel / copy and Add to log.',
       body: `<p>One table per vehicle, in loading order: number 1 goes into the truck first and comes out last.</p>
       ${dl([
+        ['&lt;&gt; (between Qty and Weight/unit)', 'Opens 2 empty columns (WH, BB2) for that vehicle, to write which godown each item loads from. While open they go into Download Excel, Copy and print. Click a column name to rename it (all plans). <b>›‹</b> closes them again.'],
         ['✎ (after an item)', 'Adds a bracket note to the item, e.g. (already billed). It goes into Copy and Excel.'],
         ['Kolenchery Delivery (amber) + ( )', 'The line\'s note from the order. Click it to select and copy, or press <b>( )</b> to put it in the bracket.'],
         ['Map route / Route from Maps', go('maps', 'See Map route')],
